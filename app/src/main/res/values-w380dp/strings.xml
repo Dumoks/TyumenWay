@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_search_placeholder">Маршрут или остановка</string>
+    <string name="route_date_pick">Выбрать дату</string>
+</resources>

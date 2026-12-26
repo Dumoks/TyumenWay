@@ -1,0 +1,559 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "32020c320f3056de7eff69371f115610",
+    "entities": [
+      {
+        "tableName": "stops",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `name` TEXT NOT NULL, `street` TEXT NOT NULL, `lat` REAL NOT NULL, `lon` REAL NOT NULL, `codeNumber` TEXT NOT NULL, `heading` REAL, `nameNormalized` TEXT NOT NULL, `streetNormalized` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "street",
+            "columnName": "street",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lat",
+            "columnName": "lat",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lon",
+            "columnName": "lon",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "codeNumber",
+            "columnName": "codeNumber",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "heading",
+            "columnName": "heading",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "nameNormalized",
+            "columnName": "nameNormalized",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "streetNormalized",
+            "columnName": "streetNormalized",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_stops_name_norm",
+            "unique": false,
+            "columnNames": [
+              "nameNormalized"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_stops_name_norm` ON `${TABLE_NAME}` (`nameNormalized`)"
+          },
+          {
+            "name": "idx_stops_street_norm",
+            "unique": false,
+            "columnNames": [
+              "streetNormalized"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_stops_street_norm` ON `${TABLE_NAME}` (`streetNormalized`)"
+          }
+        ]
+      },
+      {
+        "tableName": "routes",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `number` TEXT NOT NULL, `type` TEXT NOT NULL, `name` TEXT NOT NULL, `kind` TEXT NOT NULL, `numberNormalized` TEXT NOT NULL, `direction0Name` TEXT NOT NULL, `direction1Name` TEXT NOT NULL, `scheduleHorizonStart` TEXT NOT NULL, `scheduleHorizonEnd` TEXT NOT NULL, `serviceDates` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "number",
+            "columnName": "number",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "numberNormalized",
+            "columnName": "numberNormalized",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "direction0Name",
+            "columnName": "direction0Name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "direction1Name",
+            "columnName": "direction1Name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scheduleHorizonStart",
+            "columnName": "scheduleHorizonStart",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scheduleHorizonEnd",
+            "columnName": "scheduleHorizonEnd",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "serviceDates",
+            "columnName": "serviceDates",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_routes_number_norm",
+            "unique": false,
+            "columnNames": [
+              "numberNormalized"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_routes_number_norm` ON `${TABLE_NAME}` (`numberNormalized`)"
+          }
+        ]
+      },
+      {
+        "tableName": "route_stops",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`routeId` INTEGER NOT NULL, `direction` INTEGER NOT NULL, `stopIndex` INTEGER NOT NULL, `stopId` INTEGER NOT NULL, `isPrimary` INTEGER NOT NULL, `isEnd` INTEGER NOT NULL, PRIMARY KEY(`routeId`, `direction`, `stopIndex`, `stopId`, `isPrimary`))",
+        "fields": [
+          {
+            "fieldPath": "routeId",
+            "columnName": "routeId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "direction",
+            "columnName": "direction",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stopIndex",
+            "columnName": "stopIndex",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stopId",
+            "columnName": "stopId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isPrimary",
+            "columnName": "isPrimary",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isEnd",
+            "columnName": "isEnd",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "routeId",
+            "direction",
+            "stopIndex",
+            "stopId",
+            "isPrimary"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_route_stops_stop_route",
+            "unique": false,
+            "columnNames": [
+              "stopId",
+              "routeId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_route_stops_stop_route` ON `${TABLE_NAME}` (`stopId`, `routeId`)"
+          },
+          {
+            "name": "idx_route_stops_route_order",
+            "unique": false,
+            "columnNames": [
+              "routeId",
+              "direction",
+              "stopIndex"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_route_stops_route_order` ON `${TABLE_NAME}` (`routeId`, `direction`, `stopIndex`)"
+          }
+        ]
+      },
+      {
+        "tableName": "route_geometry",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `routeId` INTEGER NOT NULL, `direction` INTEGER NOT NULL, `isPrimary` INTEGER NOT NULL, `segmentIndex` INTEGER NOT NULL, `points` TEXT NOT NULL, `pointCount` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "routeId",
+            "columnName": "routeId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "direction",
+            "columnName": "direction",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isPrimary",
+            "columnName": "isPrimary",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "segmentIndex",
+            "columnName": "segmentIndex",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "points",
+            "columnName": "points",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pointCount",
+            "columnName": "pointCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_geometry_route_direction",
+            "unique": false,
+            "columnNames": [
+              "routeId",
+              "direction"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_geometry_route_direction` ON `${TABLE_NAME}` (`routeId`, `direction`)"
+          }
+        ]
+      },
+      {
+        "tableName": "schedules",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `routeId` INTEGER NOT NULL, `stopId` INTEGER NOT NULL, `direction` INTEGER NOT NULL, `stopIndex` INTEGER NOT NULL, `isPrimary` INTEGER NOT NULL, `serviceDate` TEXT, `dayOfWeekMask` INTEGER NOT NULL, `times` TEXT NOT NULL, `shortTripTimes` TEXT NOT NULL, `lowFloorTimes` TEXT NOT NULL, `bigCarTimes` TEXT NOT NULL, `middleCarTimes` TEXT NOT NULL, `extraTripsJson` TEXT NOT NULL, `isEnd` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "routeId",
+            "columnName": "routeId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stopId",
+            "columnName": "stopId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "direction",
+            "columnName": "direction",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stopIndex",
+            "columnName": "stopIndex",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isPrimary",
+            "columnName": "isPrimary",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "serviceDate",
+            "columnName": "serviceDate",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "dayOfWeekMask",
+            "columnName": "dayOfWeekMask",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "times",
+            "columnName": "times",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "shortTripTimes",
+            "columnName": "shortTripTimes",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lowFloorTimes",
+            "columnName": "lowFloorTimes",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bigCarTimes",
+            "columnName": "bigCarTimes",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "middleCarTimes",
+            "columnName": "middleCarTimes",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "extraTripsJson",
+            "columnName": "extraTripsJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isEnd",
+            "columnName": "isEnd",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_schedules_route_stop_date",
+            "unique": false,
+            "columnNames": [
+              "routeId",
+              "stopId",
+              "serviceDate"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_schedules_route_stop_date` ON `${TABLE_NAME}` (`routeId`, `stopId`, `serviceDate`)"
+          },
+          {
+            "name": "idx_schedules_route_stop_dow",
+            "unique": false,
+            "columnNames": [
+              "routeId",
+              "stopId",
+              "dayOfWeekMask"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_schedules_route_stop_dow` ON `${TABLE_NAME}` (`routeId`, `stopId`, `dayOfWeekMask`)"
+          },
+          {
+            "name": "idx_schedules_stop_date",
+            "unique": false,
+            "columnNames": [
+              "stopId",
+              "serviceDate"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_schedules_stop_date` ON `${TABLE_NAME}` (`stopId`, `serviceDate`)"
+          },
+          {
+            "name": "idx_schedules_route_entry",
+            "unique": false,
+            "columnNames": [
+              "routeId",
+              "direction",
+              "stopIndex"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_schedules_route_entry` ON `${TABLE_NAME}` (`routeId`, `direction`, `stopIndex`)"
+          }
+        ]
+      },
+      {
+        "tableName": "sync_meta",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `lastSyncAt` INTEGER, `lastAttemptAt` INTEGER, `lastStatus` TEXT NOT NULL, `lastError` TEXT, `stopsCount` INTEGER NOT NULL, `routesCount` INTEGER NOT NULL, `scheduleRowsCount` INTEGER NOT NULL, `geometrySegmentsCount` INTEGER NOT NULL, `horizonStart` TEXT, `horizonEnd` TEXT, `durationMs` INTEGER NOT NULL, `dataSource` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSyncAt",
+            "columnName": "lastSyncAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastAttemptAt",
+            "columnName": "lastAttemptAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastStatus",
+            "columnName": "lastStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastError",
+            "columnName": "lastError",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "stopsCount",
+            "columnName": "stopsCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "routesCount",
+            "columnName": "routesCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scheduleRowsCount",
+            "columnName": "scheduleRowsCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "geometrySegmentsCount",
+            "columnName": "geometrySegmentsCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "horizonStart",
+            "columnName": "horizonStart",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "horizonEnd",
+            "columnName": "horizonEnd",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "durationMs",
+            "columnName": "durationMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dataSource",
+            "columnName": "dataSource",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '32020c320f3056de7eff69371f115610')"
+    ]
+  }
+}

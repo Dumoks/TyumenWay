@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Монохромная иконка для статус-бара и уведомления синхронизации -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Кузов автобуса с прозрачными окнами -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M7,3 H17 A3,3 0 0 1 20,6 V16 A2,2 0 0 1 18,18 H6 A2,2 0 0 1 4,16 V6 A3,3 0 0 1 7,3 Z M6.5,6.2 H11 V10 H6.5 Z M13,6.2 H17.5 V10 H13 Z" />
+
+    <!-- Колёса -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6,17.2 H9 V20.2 A1,1 0 0 1 8,21.2 H7 A1,1 0 0 1 6,20.2 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M15,17.2 H18 V20.2 A1,1 0 0 1 17,21.2 H16 A1,1 0 0 1 15,20.2 Z" />
+</vector>

@@ -1,0 +1,61 @@
+package ru.tyumen.way.ui.map
+
+import android.app.Application
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import java.time.LocalDate
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import ru.tyumen.way.ui.theme.TyumenWayTheme
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class, qualifiers = "ru-rRU-w360dp-h800dp")
+class MapOverlayTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun dockOpensFocusedSearchAndReturnsToSettings() {
+        var settings = false
+        compose.setContent {
+            var state by remember { mutableStateOf(MapUiState(today = LocalDate.now())) }
+            TyumenWayTheme(dynamicColor = false) {
+                Box(Modifier.fillMaxSize()) {
+                    MapBottomOverlay(
+                        state = state,
+                        onOpenSearch = { state = state.copy(searchActive = true) },
+                        onCloseSearch = { state = state.copy(searchActive = false) },
+                        onQueryChange = { state = state.copy(query = it) },
+                        onStopSelected = {}, onRouteSelected = {}, onPlaceSelected = {},
+                        onOpenSettings = { settings = true },
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText("Настройки").assertIsDisplayed()
+        compose.onNodeWithText("Поиск").performClick()
+        compose.onNode(hasSetTextAction()).assertIsDisplayed().assertIsFocused().performTextInput("25")
+        compose.onNodeWithText("25").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Закрыть поиск").performClick()
+        compose.onNodeWithText("Настройки").performClick()
+        compose.runOnIdle { assertTrue(settings) }
+    }
+}

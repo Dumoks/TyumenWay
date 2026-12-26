@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TyumenWay</string>
+
+    <!-- Уведомление о синхронизации -->
+    <string name="sync_channel_name">Обновление базы</string>
+    <string name="sync_channel_description">Загрузка остановок, маршрутов и расписаний Тюмени</string>
+    <string name="sync_notification_title">TyumenWay — обновление базы</string>
+    <string name="sync_stage_preparing">Подготовка…</string>
+    <string name="sync_stage_stops">Загрузка остановок</string>
+    <string name="sync_stage_routes">Загрузка маршрутов</string>
+    <string name="sync_stage_schedules">Загрузка расписаний</string>
+    <string name="sync_background_pill">Обновление базы • %1$d%%</string>
+
+    <!-- Первичная загрузка базы -->
+    <string name="initial_load_title">Загружаем транспорт Тюмени</string>
+    <string name="initial_load_subtitle">Остановки, маршруты, расписания и нитки маршрутов сохранятся на устройстве.</string>
+    <string name="initial_load_hint">Первая загрузка может занять несколько минут. Сохранённые расписания будут доступны без интернета.</string>
+    <string name="initial_load_offline_title">Нет подключения к интернету</string>
+    <string name="initial_load_offline_body">Для первой загрузки базы нужен интернет. Проверьте подключение к сети и нажмите «Повторить».</string>
+    <string name="initial_load_error_title">Не удалось загрузить базу</string>
+    <string name="initial_load_error_body">Проверьте подключение к интернету и попробуйте ещё раз.</string>
+
+    <!-- Общие действия и подписи -->
+    <string name="action_back">Назад</string>
+    <string name="action_settings">Настройки</string>
+    <string name="action_load_base">Загрузить базу</string>
+    <string name="action_retry">Повторить</string>
+    <string name="action_clear_query">Очистить поиск</string>
+    <string name="label_bus">Автобус</string>
+    <string name="label_minibus">Минибус</string>
+    <string name="label_today">Сегодня</string>
+    <string name="label_tomorrow">Завтра</string>
+    <string name="label_loading">Загрузка…</string>
+    <string name="sync_progress_percent">%1$s%%</string>
+
+    <!-- Плюрализация -->
+    <plurals name="stops_count">
+        <item quantity="one">%1$s остановка</item>
+        <item quantity="few">%1$s остановки</item>
+        <item quantity="many">%1$s остановок</item>
+        <item quantity="other">%1$s остановки</item>
+    </plurals>
+    <plurals name="routes_count">
+        <item quantity="one">%1$s маршрут</item>
+        <item quantity="few">%1$s маршрута</item>
+        <item quantity="many">%1$s маршрутов</item>
+        <item quantity="other">%1$s маршрута</item>
+    </plurals>
+    <plurals name="departures_count">
+        <item quantity="one">%1$s отправление</item>
+        <item quantity="few">%1$s отправления</item>
+        <item quantity="many">%1$s отправлений</item>
+        <item quantity="other">%1$s отправления</item>
+    </plurals>
+    <plurals name="minutes_short">
+        <item quantity="one">%1$s мин</item>
+        <item quantity="few">%1$s мин</item>
+        <item quantity="many">%1$s мин</item>
+        <item quantity="other">%1$s мин</item>
+    </plurals>
+
+    <!-- Главный экран -->
+    <string name="home_db_ready">База готова к работе без интернета</string>
+    <string name="home_db_empty_title">Загрузите базу Тюмени</string>
+    <string name="home_db_empty_body">Остановки, маршруты, расписания и нитки маршрутов сохранятся на устройстве и будут доступны без сети. Первая загрузка занимает несколько минут.</string>
+    <string name="home_sync_running_title">Обновляем базу…</string>
+    <string name="home_sync_waiting_title">Ожидание сети</string>
+    <string name="home_horizon_until">Точное расписание загружено по %1$s</string>
+    <string name="home_checking_db">Проверяем локальную базу…</string>
+    <string name="home_sync_waiting_body">Загрузка начнётся автоматически, как только появится подключение к интернету.</string>
+
+    <!-- Настройки -->
+    <string name="settings_title">Настройки</string>
+    <string name="settings_section_appearance">Оформление</string>
+    <string name="settings_dynamic_colors_title">Динамические цвета</string>
+    <string name="settings_dynamic_colors_body_on">Палитра Material You подстраивается под обои устройства (Android 12+).</string>
+    <string name="settings_dynamic_colors_body_off">Используется фирменная палитра TyumenWay.</string>
+    <string name="settings_dynamic_colors_unavailable">Динамические цвета доступны на Android 12 и новее, сейчас используется фирменная палитра.</string>
+    <string name="settings_theme_mode_title">Тема оформления</string>
+    <string name="settings_theme_system">Системная</string>
+    <string name="settings_theme_light">Светлая</string>
+    <string name="settings_theme_dark">Тёмная</string>
+    <string name="settings_section_data">Офлайн-данные</string>
+    <string name="settings_data_status_title">Состояние базы</string>
+    <string name="settings_data_counts">%1$s · %2$s</string>
+    <string name="settings_data_schedule_rows">Строк расписания: %1$s</string>
+    <string name="settings_data_geometry_segments">Участков ниток маршрутов: %1$s</string>
+    <string name="settings_data_source">Источник: api.tgt72.ru (Тюменьгортранс)</string>
+    <string name="settings_auto_sync_title">Автообновление</string>
+    <string name="settings_auto_sync_body">Раз в 7 дней при подключении к интернету. Без сети приложение продолжает работать с уже загруженной базой.</string>
+    <string name="settings_sync_now">Обновить базу сейчас</string>
+    <string name="settings_sync_in_progress">Идёт обновление…</string>
+    <string name="settings_sync_waiting">Ожидание сети…</string>
+    <string name="settings_sync_last_success">Последнее успешное обновление: %1$s</string>
+    <string name="settings_sync_last_attempt">Последняя попытка: %1$s</string>
+    <string name="settings_sync_never">ещё не выполнялось</string>
+    <string name="settings_sync_took">Загрузка заняла %1$s</string>
+    <string name="settings_sync_error_title">Ошибка обновления</string>
+    <string name="settings_section_about">О приложении</string>
+    <string name="settings_version">Версия %1$s</string>
+    <string name="settings_about_body">TyumenWay — офлайн-справочник общественного транспорта Тюмени: остановки, маршруты, точные расписания и геометрия маршрутов.</string>
+    <string name="settings_about_offline">После первой загрузки приложение не требует интернета: поиск, маршруты и расписания читаются из локальной базы Room.</string>
+    <string name="settings_about_data_note">Данные загружаются из открытого API Тюменьгортранса (api.tgt72.ru). Приложение не является официальным приложением перевозчика.</string>
+    <string name="settings_open_source_site">Сайт перевозчика: tgt72.ru</string>
+
+    <!-- Экран остановки -->
+    <string name="stop_not_found_title">Остановка не найдена</string>
+    <string name="stop_not_found_body">Возможно, база была обновлена и остановка исчезла. Вернитесь к поиску и попробуйте снова.</string>
+    <string name="stop_code">Код %1$s</string>
+    <string name="stop_routes_empty">Для этой остановки нет данных о маршрутах. Обновите базу в настройках.</string>
+    <string name="stop_schedule_empty_title">На выбранную дату рейсов нет</string>
+    <string name="stop_schedule_empty_body">Маршрут не работает в этот день или расписание ещё не загружено.</string>
+    <string name="stop_weekday_fallback">Дата вне загруженного периода: показано базовое расписание по дню недели. Обновите базу, чтобы получить точные данные.</string>
+    <string name="stop_upcoming_none">На сегодня рейсов больше нет</string>
+    <string name="stop_upcoming_now">сейчас</string>
+    <string name="stop_upcoming_in">через %1$s</string>
+    <string name="stop_extra_trips_title">Дополнительные рейсы</string>
+    <string name="stop_short_trips_note">До промежуточной остановки: %1$s</string>
+    <string name="stop_low_floor_legend">Значок доступности отмечает рейсы с низким полом.</string>
+    <string name="stop_low_floor_content_description">Низкий пол</string>
+
+    <!-- Карта, поиск, шторка -->
+    <string name="map_action_close_search">Закрыть поиск</string>
+    <string name="map_search_placeholder">Поиск</string>
+    <string name="map_search_hint_title">Найдите маршрут, остановку или место</string>
+    <string name="map_search_hint_body">Например: «25», «Сити Молл» или «Республики»</string>
+    <string name="map_search_routes_header">Маршруты</string>
+    <string name="map_search_places_header">Места</string>
+    <string name="map_search_stops_header">Остановки</string>
+    <string name="map_search_empty_title">Ничего не найдено</string>
+    <string name="map_search_empty_body">Проверьте запрос или попробуйте другое название улицы.</string>
+    <string name="map_search_loading">Ищем по офлайн-базе…</string>
+    <string name="map_search_initial_loading">Идёт загрузка базы остановок…</string>
+    <string name="network_online">Онлайн</string>
+    <string name="network_offline">Оффлайн</string>
+    <string name="map_action_zoom_in">Приблизить</string>
+    <string name="map_action_zoom_out">Отдалить</string>
+    <string name="map_action_my_location">Моё местоположение</string>
+    <string name="sheet_expand">Развернуть карточку</string>
+    <string name="sheet_collapse">Свернуть карточку</string>
+    <string name="map_action_close_sheet">Закрыть карточку</string>
+    <string name="map_location_permission_denied">Разрешите доступ к геолокации, чтобы показать ваше местоположение на карте</string>
+    <string name="map_location_disabled">Геолокация выключена. Включите GPS в настройках устройства</string>
+    <string name="map_location_unavailable">Не удалось определить местоположение. Попробуйте ещё раз</string>
+
+    <string name="stop_sheet_loading">Загружаем остановку…</string>
+    <string name="stop_sheet_schedule_no_data">Нет данных расписания на сегодня</string>
+    <string name="forecast_schedule_prefix">По расписанию: %1$s</string>
+    <string name="offline_banner">Оффлайн — показано расписание из локальной базы</string>
+    <string name="online_unavailable_banner">Онлайн-прогноз временно недоступен — показано расписание из базы</string>
+
+    <string name="route_sheet_loading">Загружаем маршрут…</string>
+    <string name="route_direction_outbound">Прямое</string>
+    <string name="route_direction_inbound">Обратное</string>
+    <string name="route_refresh_now">Обновить расписание маршрута</string>
+    <string name="route_schedule_source_server">Обновлено с сервера</string>
+    <string name="route_schedule_source_offline">Из оффлайн-базы</string>
+    <string name="route_date_pick">Дата</string>
+    <string name="route_date_picker_title">Дата поездки</string>
+    <string name="route_date_picker_confirm">Готово</string>
+    <string name="route_date_picker_dismiss">Отмена</string>
+    <string name="route_stops_title">Остановки маршрута</string>
+    <string name="route_stop_origin_badge">Отсюда</string>
+    <string name="route_stop_loading">Загружаем расписание…</string>
+    <string name="route_live_forecast_title">Ближайшие рейсы онлайн</string>
+    <string name="route_room_upcoming_title">Ближайшие по расписанию</string>
+    <string name="route_room_schedule_title">Расписание из базы</string>
+    <string name="route_live_vehicles">На линии: %1$s</string>
+    <string name="route_live_vehicles_none">На линии пока нет экипажей</string>
+    <string name="route_no_stops">Для этого направления нет остановок</string>
+    <string name="route_car_fallback">ТС №%1$s</string>
+    <string name="stop_route_pos">Остановка №%1$s на маршруте</string>
+</resources>

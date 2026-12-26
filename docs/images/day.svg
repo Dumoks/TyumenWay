@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420" viewBox="0 0 300 420" font-family="Arial,sans-serif">
+<defs><clipPath id="frame"><rect x="0" y="0" width="300" height="420" rx="26" fill="#fafcff"/></clipPath>
+<pattern id="grid" width="84" height="52" patternUnits="userSpaceOnUse" patternTransform="rotate(-27)"><path d="M0 52V0H84" stroke="#ffffff" stroke-width="9" fill="none"/></pattern></defs>
+<g clip-path="url(#frame)">
+<rect x="0" y="0" width="300" height="420" rx="0" fill="#eef0ea"/>
+<path d="M0 120L95 72 133 146 0 218ZM198 300L300 248V380H240Z" fill="#c5e6cf"/>
+<rect x="0" y="0" width="300" height="420" rx="0" fill="url(#grid)"/>
+<path d="M-20 18Q55 146 152 77T330 98" fill="none" stroke="#a1d6f1" stroke-width="31"/>
+<path d="M-20 315L320 142M60 -20L310 470" fill="none" stroke="#ffffff" stroke-width="12"/>
+<text x="114" y="137" fill="#162e39" font-weight="600" font-size="22">Тюмень</text>
+<path d="M-10 310L248 179Q260 173 253 160L154 -30" fill="none" stroke="#006681" stroke-width="6"/>
+<circle cx="39" cy="285" r="6" fill="#fafcff" stroke="#006681" stroke-width="3"/><circle cx="112" cy="248" r="6" fill="#fafcff" stroke="#006681" stroke-width="3"/><circle cx="184" cy="211" r="6" fill="#fafcff" stroke="#006681" stroke-width="3"/><circle cx="246" cy="146" r="6" fill="#fafcff" stroke="#006681" stroke-width="3"/><circle cx="209" cy="76" r="6" fill="#fafcff" stroke="#006681" stroke-width="3"/>
+<rect x="128" y="205" width="38" height="32" rx="12" fill="#006681"/><text x="138" y="227" fill="#fafcff" font-weight="600" font-size="16">14</text>
+<circle cx="87" cy="189" r="20" fill="#7945ad"/><text x="75" y="197" fill="#fafcff" font-weight="600" font-size="26">✦</text>
+<rect x="235" y="249" width="48" height="96" rx="23" fill="#fafcff"/><text x="251" y="282" fill="#162e39" font-weight="600" font-size="26">+</text><text x="251" y="328" fill="#162e39" font-weight="600" font-size="26">−</text>
+<rect x="12" y="355" width="276" height="53" rx="26" fill="#fafcff"/><circle cx="38" cy="379" r="7" stroke="#006681" stroke-width="2.5" fill="none"/><path d="M43 385l6 6" stroke="#006681" stroke-width="3"/><text x="59" y="387" fill="#006681" font-weight="600" font-size="16">Поиск</text><text x="175" y="387" fill="#162e39" font-weight="600" font-size="16">Настройки</text>
+</g></svg>
