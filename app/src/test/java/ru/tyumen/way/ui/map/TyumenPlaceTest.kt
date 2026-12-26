@@ -28,7 +28,7 @@ class TyumenPlaceTest {
     @Test
     fun placesUseSpecifiedCoordinatesAndFocusAboveVisibilityThreshold() {
         assertEquals(
-            listOf(57.1173 to 65.5494, 57.1947 to 65.6238, 57.174638 to 65.649274),
+            listOf(57.1173 to 65.5494, 57.175327 to 65.656781, 57.174638 to 65.649274),
             TyumenPlace.entries.map { it.lat to it.lon },
         )
         assertEquals(13.5f, TyumenPlace.MIN_ZOOM, 0f)

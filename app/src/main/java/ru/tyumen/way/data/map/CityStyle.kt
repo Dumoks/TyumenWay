@@ -16,10 +16,10 @@ internal object CityStyle {
         val sources = style.getAsJsonObject("sources")
         sources.add(PREVIEW, JsonObject().apply {
             addProperty("type", "vector")
-            addProperty("minzoom", 12)
+            addProperty("minzoom", 8)
             addProperty("maxzoom", 12)
             add("bounds", JsonArray().apply {
-                add(65.39063); add(57.04073); add(65.74218); add(57.23150)
+                add(65.21513); add(56.84103); add(66.09754); add(57.43969)
             })
             add("tiles", JsonArray().apply { add("asset://overview/{z}/{x}/{y}.pbf") })
             addProperty("attribution", "<a href=\"https://openfreemap.org\">OpenFreeMap</a> " +

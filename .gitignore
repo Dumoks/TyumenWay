@@ -26,6 +26,17 @@ secrets.properties
 .cxx/
 *.log
 *.hprof
+*.tmp
+*.trace
+*.perfetto-trace
+*.logcat
+logcat*.txt
+adb-*.txt
+adb_*.txt
+bugreport*.txt
+uiautomator*.xml
+window_dump*.xml
+debug-dumps/
 *.db*
 *.zip
 *.jar

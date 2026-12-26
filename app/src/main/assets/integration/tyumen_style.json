@@ -23,7 +23,7 @@
       "type": "fill",
       "source": "city",
       "source-layer": "landuse",
-      "minzoom": 9,
+      "minzoom": 8,
       "filter": ["in","class","residential","commercial","industrial","retail","school","hospital","university"],
       "paint": {
         "fill-color": "#e6e9ed",
@@ -35,7 +35,7 @@
       "type": "fill",
       "source": "city",
       "source-layer": "landcover",
-      "minzoom": 9,
+      "minzoom": 8,
       "filter": ["in","class","wood","grass","wetland","scrub","farmland"],
       "paint": {
         "fill-color": "#d8e8d9",
@@ -47,7 +47,7 @@
       "type": "fill",
       "source": "city",
       "source-layer": "park",
-      "minzoom": 9,
+      "minzoom": 8,
       "paint": {
         "fill-color": "#cce3d2",
         "fill-opacity": 0.76
@@ -58,7 +58,7 @@
       "type": "fill",
       "source": "city",
       "source-layer": "landuse",
-      "minzoom": 9,
+      "minzoom": 8,
       "filter": ["in","class","park","cemetery","grass","garden","recreation_ground","village_green","pitch","allotments"],
       "paint": {
         "fill-color": "#cce3d2",
@@ -70,7 +70,7 @@
       "type": "fill",
       "source": "city",
       "source-layer": "water",
-      "minzoom": 9,
+      "minzoom": 8,
       "paint": {
         "fill-color": "#b7d9e9",
         "fill-opacity": 1
@@ -203,7 +203,7 @@
       "type": "line",
       "source": "city",
       "source-layer": "transportation",
-      "minzoom": 9,
+      "minzoom": 8,
       "filter": ["in","class","motorway","trunk","primary","secondary"],
       "layout": {
         "line-cap": "round",
@@ -259,7 +259,7 @@
       "type": "line",
       "source": "city",
       "source-layer": "transportation",
-      "minzoom": 9,
+      "minzoom": 8,
       "filter": ["in","class","motorway","trunk","primary","secondary"],
       "layout": {
         "line-cap": "round",
@@ -453,7 +453,7 @@
       "type": "symbol",
       "source": "city",
       "source-layer": "place",
-      "minzoom": 9,
+      "minzoom": 8,
       "filter": ["in","class","city"],
       "layout": {
         "text-field": ["get","name"],

@@ -67,7 +67,6 @@ class TransitMapController(
     private var displayedUser: UserLocation? = null
     private var userAnimator: ValueAnimator? = null
     private var overviewVisible = true
-    private var reportedOverview = false
     private var reportedCity = false
     private var moving = false
 
@@ -83,17 +82,16 @@ class TransitMapController(
     private val refreshOverview = Runnable {
         val target = style ?: return@Runnable
         val libre = map ?: return@Runnable
-        if (detached || libre.cameraPosition.zoom < 12.0) return@Runnable
+        if (detached) return@Runnable
         // Проверяем фактическую отрисовку, а не только HTTP 200 или загрузку стиля.
         val w = libre.width
         val h = libre.height
         val center = RectF(w * .3f, h * .3f, w * .7f, h * .7f)
-        if (!reportedOverview && overviewVisible && libre.queryRenderedFeatures(
+        if (overviewVisible && libre.queryRenderedFeatures(
                 center, "overview-streets", "overview-avenues", "overview-blocks", "overview-water",
             ).isNotEmpty()
         ) {
-            reportedOverview = true
-            Log.i("TyumenMap", "Rendered overview features")
+            Log.i("TyumenMap", "Rendered overview features z=${libre.cameraPosition.zoom}")
         }
         val visible = libre.queryRenderedFeatures(
             center,
@@ -103,7 +101,8 @@ class TransitMapController(
             reportedCity = true
             Log.i("TyumenMap", "Rendered OpenFreeMap city features")
         }
-        showOverview(target, moving || visible)
+        // Отдельный сетевой тайл в центре не гарантирует покрытия всего обзора.
+        showOverview(target, libre.cameraPosition.zoom < 13.0 || moving || visible)
     }
 
     private fun scheduleOverviewCheck() {
@@ -825,7 +824,7 @@ class TransitMapController(
         const val TYUMEN_CENTER_LAT: Double = 57.1522
         const val TYUMEN_CENTER_LON: Double = 65.5272
         const val INITIAL_ZOOM: Double = 12.4
-        const val MIN_ZOOM: Double = 9.5
+        const val MIN_ZOOM: Double = 8.5
         const val MAX_ZOOM: Double = 18.5
 
         private const val PREFETCH_ZOOM_DELTA: Int = 0

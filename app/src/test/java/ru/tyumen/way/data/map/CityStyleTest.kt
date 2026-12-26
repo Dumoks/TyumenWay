@@ -42,6 +42,31 @@ class CityStyleTest {
     }
 
     @Test
+    fun overviewCoversPaddedTransitBoundsFromZoomEight() {
+        val source = style.getAsJsonObject("sources").getAsJsonObject("overview")
+        assertEquals(8, source["minzoom"].asInt)
+        assertEquals(12, source["maxzoom"].asInt)
+        val bounds = source.getAsJsonArray("bounds").map { it.asDouble }
+        assertTrue(bounds[0] <= 65.21514 && bounds[1] <= 56.84104)
+        assertTrue(bounds[2] >= 66.09753 && bounds[3] >= 57.43968)
+        for (id in listOf("blocks", "woodland", "water", "avenues")) {
+            val layer = layers.single { it["id"].asString == "overview-$id" }
+            assertTrue(layer["minzoom"].asDouble <= 8.5)
+            assertTrue(!layer.has("maxzoom") || layer["maxzoom"].asDouble >= 13)
+        }
+        for (z in 8..12) {
+            val count = 1 shl z
+            fun x(lon: Double) = ((lon + 180) / 360 * count).toInt()
+            fun y(lat: Double) = ((1 - kotlin.math.asinh(kotlin.math.tan(Math.toRadians(lat))) /
+                Math.PI) * count / 2).toInt()
+            for (col in x(bounds[0])..x(bounds[2])) for (row in y(bounds[3])..y(bounds[1])) {
+                val file = assets.resolve("overview/$z/$col/$row.pbf")
+                assertTrue(file.path, file.length() > 0 && file.inputStream().use { it.read() } == 0x1a)
+            }
+        }
+    }
+
+    @Test
     fun overviewCoversTheCityAtInitialZoom() {
         val source = style.getAsJsonObject("sources").getAsJsonObject("overview")
         assertEquals(12, source["maxzoom"].asInt)

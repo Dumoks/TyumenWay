@@ -66,7 +66,7 @@ class TyumenWayApp : Application() {
         // Используем только совпадающую редакцию данных OpenFreeMap.
         val tile = path.removePrefix("/planet/20261220_080001_pt/14/")
         return when (tile) {
-            "11174/5006.pbf", "11175/5009.pbf", "11178/5003.pbf", "11179/5004.pbf" -> "overview/14/$tile"
+            "11174/5006.pbf", "11175/5009.pbf", "11180/5004.pbf", "11179/5004.pbf" -> "overview/14/$tile"
             else -> null
         }
     }
