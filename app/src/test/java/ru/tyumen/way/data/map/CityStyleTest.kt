@@ -20,7 +20,7 @@ class CityStyleTest {
         assertEquals("https://tiles.openfreemap.org/planet", city["url"].asString)
         val expected = setOf("water", "waterway", "landuse", "landcover", "park", "building",
             "transportation", "transportation_name", "place", "water_name", "poi", "housenumber")
-        assertEquals(expected, layers.filter { it["source"]?.asString == "city" }
+        assertEquals(expected, layers.filter { it["source"]?.asString == "city" && !it["id"].asString.startsWith("backup-") }
             .map { it["source-layer"].asString }.toSet())
     }
 

@@ -1,6 +1,12 @@
 package ru.tyumen.way.data.live
 
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
+import java.time.Instant
+import ru.tyumen.way.domain.RouteGeo
+import ru.tyumen.way.domain.services
+import ru.tyumen.way.domain.live.ScheduledVehicles
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -92,6 +98,22 @@ class LiveTransitRepository(
             }
         }.distinctUntilChanged()
 
+    fun scheduled(routeId: Int, direction: Int) = flow {
+        val route = dao.getRoute(routeId) ?: return@flow
+        val track = RouteGeo.buildPolyline(dao.getRouteGeometry(routeId, direction, true))
+        while (currentCoroutineContext().isActive) {
+            val date = Instant.ofEpochMilli(nowMillis()).atZone(PredictionMapper.TYUMEN_ZONE).toLocalDate()
+            val service = dao.services(date, routeId).firstOrNull { it.direction == direction }
+            repeat(6) {
+                val time = Instant.ofEpochMilli(nowMillis()).atZone(PredictionMapper.TYUMEN_ZONE)
+                if (time.toLocalDate() == date) {
+                    emit(service?.let { ScheduledVehicles.positions(it, route.type, track, time.toLocalTime().toSecondOfDay()) }.orEmpty())
+                    delay(POLL_INTERVAL_MS)
+                }
+            }
+        }
+    }.flowOn(Dispatchers.Default)
+
     private suspend fun fetchStopFeed(stopId: Int): LiveFeed<StopLiveData> = try {
         val response = api.getPredictionByStop(stopId)
         val cars = loadCars()
@@ -117,7 +139,14 @@ class LiveTransitRepository(
             predictions = predictions,
             carNumbersById = carNumbers,
         )
-        LiveFeed.Online(RouteLiveData(vehicles = vehicles, predictions = predictions), now)
+        val fixes = response.objects.filter { it.routeId == context.route.id }
+            .flatMap { it.order }.filter { it.lat != null && it.lon != null && it.prediction.precise && !it.prediction.isPlan }
+            .associateBy { it.carId }
+        val coordinates = vehicles.mapNotNull { vehicle ->
+            val fix = fixes[vehicle.carId] ?: return@mapNotNull null
+            vehicle.copy(lat = fix.lat!!, lon = fix.lon!!, azimuth = fix.azimuth ?: vehicle.azimuth)
+        }
+        LiveFeed.Online(RouteLiveData(vehicles, predictions, coordinates), now)
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (error: Exception) {

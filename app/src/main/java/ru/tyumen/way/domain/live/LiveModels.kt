@@ -45,6 +45,7 @@ data class StopLiveData(
 data class RouteLiveData(
     val vehicles: List<LiveVehicle>,
     val predictions: List<StopArrivalPrediction>,
+    val coordinates: List<LiveVehicle> = emptyList(),
 )
 
 /** Состояние потока живых данных. */

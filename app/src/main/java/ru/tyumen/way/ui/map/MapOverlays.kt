@@ -1,7 +1,7 @@
 package ru.tyumen.way.ui.map
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material.icons.rounded.Route
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -11,9 +11,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -106,6 +104,7 @@ fun MapBottomOverlay(
     onRouteSelected: (RouteEntity) -> Unit,
     onPlaceSelected: (TyumenPlace) -> Unit,
     onOpenSettings: () -> Unit,
+    onPlan: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -166,9 +165,10 @@ fun MapBottomOverlay(
                         Modifier.weight(1f), showLabel = true, accent = true,
                     )
                     MapAction(
-                        Icons.Rounded.Settings, stringResource(R.string.action_settings), onOpenSettings,
-                        Modifier.weight(1f), showLabel = true,
+                        Icons.Rounded.Route, "Маршрут", onPlan,
+                        Modifier.weight(.86f), showLabel = true,
                     )
+                    MapAction(Icons.Rounded.Settings, "Настройки", onOpenSettings)
                 }
             }
         }
@@ -286,13 +286,18 @@ fun MapSideControls(
     onMyLocation: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    AnimatedVisibility(
-        visible = visible,
-        modifier = modifier,
-        enter = slideInHorizontally(spring(Spring.DampingRatioMediumBouncy, 430f)) { it * 2 } + fadeIn(),
-        exit = slideOutHorizontally(spring(Spring.DampingRatioLowBouncy, 650f)) { it * 2 } + fadeOut(tween(170)),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    // Alpha transitions allocate a bounded offscreen buffer even with clip=false.
+    val slide by animateFloatAsState(
+        if (visible) 0f else 1f, spring(Spring.DampingRatioMediumBouncy, 430f), label = "controls",
+    )
+    if (visible || slide < 0.999f) {
+        Column(
+            modifier.graphicsLayer {
+                translationX = slide * size.width
+                clip = false
+            }.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             Column(
                 Modifier.mapGlass(RoundedCornerShape(26.dp)),
                 horizontalAlignment = Alignment.CenterHorizontally,

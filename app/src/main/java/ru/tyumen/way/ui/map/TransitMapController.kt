@@ -96,10 +96,11 @@ class TransitMapController(
         val visible = libre.queryRenderedFeatures(
             center,
             "streets", "avenues", "blocks", "water", "woodland", "buildings",
+            "backup-streets", "backup-avenues", "backup-buildings", "backup-water",
         ).isEmpty()
         if (!visible && !reportedCity) {
             reportedCity = true
-            Log.i("TyumenMap", "Rendered OpenFreeMap city features")
+            Log.i("TyumenMap", "Rendered city features")
         }
         // Отдельный сетевой тайл в центре не гарантирует покрытия всего обзора.
         showOverview(target, libre.cameraPosition.zoom < 13.0 || moving || visible)
@@ -126,6 +127,7 @@ class TransitMapController(
     private var lastAppliedStops: List<StopEntity>? = null
     private var lastAppliedRoute: MapRouteRender? = null
     private var lastAppliedHighlight: GeoPoint? = null
+    private var lastTrip: TripDrawing? = null
     private var lastAppliedVehicles: List<LiveVehicle>? = null
     private var lastAppliedUser: UserLocation? = null
     private var lastBaseStopsVisibility: String? = null
@@ -287,6 +289,9 @@ class TransitMapController(
         target.getLayerAs<SymbolLayer>(LAYER_STOP_ICONS)?.setProperties(
             PropertyFactory.textColor(palette.ink), PropertyFactory.textHaloColor(palette.ground),
         )
+        target.getLayerAs<SymbolLayer>("trip-labels")?.setProperties(
+            PropertyFactory.textColor(primary), PropertyFactory.textHaloColor(surface),
+        )
         target.addImage(IMAGE_VEHICLE_BUS, symbols.vehicle(primary, surface))
         target.addImage(IMAGE_VEHICLE_MINIBUS, symbols.vehicle(tertiary, surface))
         fun circle(id: String, fill: Int, stroke: Int) {
@@ -367,22 +372,22 @@ class TransitMapController(
         )
 
         // Маленькая точка остаётся под значком, в том числе при коллизии двух подписей.
-        val opacity = zoomCurve(9.5f to 0.45f, 12f to 0.8f, 14f to 1f, 15.5f to 0.75f)
+        val opacity = zoomCurve(14f to 0f, 14.2f to 1f, 15.5f to 0.75f)
         targetStyle.addLayer(
             CircleLayer(LAYER_STOPS, SOURCE_STOPS).withProperties(
                 PropertyFactory.circleRadius(zoomCurve(9.5f to 1f, 12f to 1.8f, 14f to 3f, 15.5f to 2.5f)),
                 PropertyFactory.circleOpacity(opacity),
                 PropertyFactory.circleStrokeOpacity(opacity),
                 PropertyFactory.circleStrokeWidth(zoomCurve(10f to 0.55f, 14f to 1.15f)),
-            ),
+            ).apply { minZoom = 14f },
         )
         targetStyle.addLayer(
             SymbolLayer(LAYER_STOP_ICONS, SOURCE_STOPS).withProperties(
                 PropertyFactory.iconImage(IMAGE_STOP),
-                PropertyFactory.iconSize(zoomCurve(14f to 0.42f, 15.5f to 0.94f, 17f to 1.08f)),
-                PropertyFactory.iconOpacity(zoomCurve(14f to 0f, 15.2f to 1f)),
+                PropertyFactory.iconSize(zoomCurve(12.5f to 0.42f, 15.5f to 0.94f, 17f to 1.08f)),
+                PropertyFactory.iconOpacity(zoomCurve(12.5f to 0f, 13f to 0.85f, 14f to 1f, 14.2f to 0f)),
                 PropertyFactory.iconAllowOverlap(false),
-                PropertyFactory.iconPadding(1f),
+                PropertyFactory.iconPadding(zoomCurve(12.5f to 18f, 14.2f to 1f)),
                 PropertyFactory.textField(Expression.get(PROP_NAME)),
                 PropertyFactory.textFont(arrayOf("Noto Sans Regular")),
                 PropertyFactory.textSize(zoomCurve(15f to 11f, 17f to 13f)),
@@ -393,6 +398,17 @@ class TransitMapController(
                 PropertyFactory.textHaloWidth(1.5f),
                 PropertyFactory.textOptional(true),
                 PropertyFactory.textAllowOverlap(false),
+            ).apply { minZoom = 12.5f },
+        )
+
+        // At close range labels can collide, the underlying pictograms must not.
+        targetStyle.addLayer(
+            SymbolLayer("stop-icons-close", SOURCE_STOPS).withProperties(
+                PropertyFactory.iconImage(IMAGE_STOP),
+                PropertyFactory.iconSize(zoomCurve(12.5f to 0.42f, 15.5f to 0.94f, 17f to 1.08f)),
+                PropertyFactory.iconOpacity(zoomCurve(14f to 0f, 14.2f to 1f)),
+                PropertyFactory.iconAllowOverlap(true),
+                PropertyFactory.iconIgnorePlacement(true),
             ).apply { minZoom = 14f },
         )
 
@@ -403,6 +419,17 @@ class TransitMapController(
                 PropertyFactory.circleStrokeWidth(2.5f),
                 PropertyFactory.circlePitchAlignment(Property.CIRCLE_PITCH_ALIGNMENT_MAP),
             ),
+        )
+
+        targetStyle.addLayer(
+            SymbolLayer("trip-labels", SOURCE_ROUTE_STOPS).withProperties(
+                PropertyFactory.textField(Expression.get("tripLabel")),
+                PropertyFactory.textFont(arrayOf("Noto Sans Regular")),
+                PropertyFactory.textSize(15f),
+                PropertyFactory.textHaloWidth(2.5f),
+                PropertyFactory.textOffset(arrayOf(0f, -1.4f)),
+                PropertyFactory.textAllowOverlap(true),
+            ).withFilter(Expression.has("tripLabel")),
         )
 
         // Подсвеченная остановка (выбранная в карточке остановки или маршрута).
@@ -481,17 +508,37 @@ class TransitMapController(
             val stops = buildStopsFeatureCollection(state.stops)
             setSourceGeoJson(targetStyle, SOURCE_STOPS, stops)
         }
-        val baseVisibility = if (state.route == null) Property.VISIBLE else Property.NONE
+        val baseVisibility = if (state.route == null && state.trip == null) Property.VISIBLE else Property.NONE
         if (baseVisibility != lastBaseStopsVisibility) {
             lastBaseStopsVisibility = baseVisibility
             setLayerVisibility(targetStyle, LAYER_STOP_ICONS, baseVisibility)
+            setLayerVisibility(targetStyle, "stop-icons-close", baseVisibility)
             setLayerVisibility(targetStyle, LAYER_STOPS, baseVisibility)
         }
 
         // Нитка и остановки активного маршрута.
-        if (state.route != lastAppliedRoute) {
+        if (state.trip != lastTrip || state.route != lastAppliedRoute) {
+            lastTrip = state.trip
             lastAppliedRoute = state.route
             applyRoute(targetStyle, state.route)
+            state.trip?.let { trip ->
+                setRouteAccent(targetStyle, colors.primary.toArgb())
+                setSourceGeoJson(targetStyle, SOURCE_ROUTE_PRIMARY, buildLinesFeatureCollection(trip.lines))
+                setSourceGeoJson(targetStyle, SOURCE_ROUTE_SECONDARY, buildLinesFeatureCollection(trip.walks))
+                setSourceGeoJson(targetStyle, SOURCE_ROUTE_STOPS, FeatureCollection.fromFeatures(
+                    trip.pins.map { point ->
+                        val label = when (point) {
+                            trip.walks.first().first() -> "А"
+                            trip.walks.last().last() -> "Б"
+                            else -> trip.walks.drop(1).dropLast(1).indexOfFirst { it.last() == point }
+                                .takeIf { it >= 0 }?.let { "Пересадка ${it + 1}" }
+                        }
+                        Feature.fromGeometry(Point.fromLngLat(point.lon, point.lat), JsonObject().apply {
+                            if (label != null) addProperty("tripLabel", label)
+                        })
+                    },
+                ))
+            }
         }
 
         // Выбранная / подсвеченная остановка.
@@ -556,7 +603,8 @@ class TransitMapController(
         }
         var lastFrameMs = -32L
         vehicleAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 1_400L
+            duration = 9_800L
+            interpolator = LinearInterpolator()
             addUpdateListener { animator ->
                 // Пересобираем только небольшой GeoJSON транспорта, не чаще 30 раз/с.
                 val fraction = animator.animatedFraction
@@ -659,7 +707,7 @@ class TransitMapController(
         val mapWidth = currentMapWidth(libreMap)
         val mapHeight = currentMapHeight(libreMap)
         val left = (FIT_SIDE_PADDING_DP * density).coerceAtMost(mapWidth * 0.18f)
-        val right = (FIT_RIGHT_PADDING_DP * density).coerceAtMost(mapWidth * 0.22f)
+        val right = (FIT_RIGHT_PADDING_DP * density).coerceAtMost(mapWidth * 0.31f)
 
         var top = topInset + 24 * density
         var bottom = bottomPadding(command.bottomPaddingDp)
@@ -697,7 +745,10 @@ class TransitMapController(
     // Клики по карте
     // ---------------------------------------------------------------------
 
+    var interceptTap: ((GeoPoint) -> Boolean)? = null
+
     private fun handleMapClick(latLng: LatLng): Boolean {
+        if (interceptTap?.invoke(GeoPoint(latLng.latitude, latLng.longitude)) == true) return true
         val libreMap = map ?: return false
         if (style == null) return false
         val screenPoint = libreMap.projection.toScreenLocation(latLng)
@@ -710,7 +761,7 @@ class TransitMapController(
         )
 
         val routeActive = lastAppliedRoute != null
-        val stopLayer = if (routeActive) LAYER_ROUTE_STOPS else LAYER_STOPS
+        val stopLayer = if (routeActive) LAYER_ROUTE_STOPS else if (libreMap.cameraPosition.zoom < 14.2) LAYER_STOP_ICONS else LAYER_STOPS
         fun distance(feature: Feature): Float {
             val point = feature.geometry() as? Point ?: return Float.MAX_VALUE
             val px = libreMap.projection.toScreenLocation(LatLng(point.latitude(), point.longitude()))
@@ -835,7 +886,7 @@ class TransitMapController(
         private const val ROUTE_FIT_SINGLE_ZOOM: Double = 15.5
 
         private const val FIT_SIDE_PADDING_DP: Float = 24f
-        private const val FIT_RIGHT_PADDING_DP: Float = 64f
+        private const val FIT_RIGHT_PADDING_DP: Float = 98f
         private const val MIN_FREE_MAP_HEIGHT_DP: Float = 120f
 
         private const val BUS_PREFIX = "tyumen-bus-"

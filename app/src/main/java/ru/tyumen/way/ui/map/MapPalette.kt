@@ -22,11 +22,11 @@ internal class MapPalette(scheme: ColorScheme) {
 
     val ground = tone(0xFFEFF1F4, 0xFF20242A, scheme.surfaceContainerLow)
     val blocks = tone(0xFFE6E9ED, 0xFF282C33, scheme.surfaceVariant, 0.15f)
-    val building = tone(0xFFD8DDE3, 0xFF343941, scheme.surfaceVariant)
+    val building = tone(0xFFDFE3E8, 0xFF31363D, scheme.surfaceVariant)
     val park = tone(0xFFCDE5D3, 0xFF263F37, scheme.surfaceContainerLow, 0.08f)
     val water = tone(0xFFB1D6EB, 0xFF1D394F, scheme.surfaceContainerLowest, 0.08f)
     private val rail = tone(0xFFB6BDC6, 0xFF424A53, scheme.outlineVariant)
-    val edge = tone(0xFFCED3DA, 0xFF1C2026, scheme.surfaceContainerLow, 0.12f)
+    val edge = tone(0xFFD9DEE4, 0xFF24282E, scheme.surfaceContainerLow, 0.12f)
     val road = tone(0xFFFFFFFF, 0xFF515963, scheme.surfaceContainerLowest, 0.10f)
     val mainRoad = tone(0xFFFFFEFC, 0xFF626B77, scheme.surfaceContainerLow, 0.12f)
     val ink = tone(0xFF505B68, 0xFFD4DBE4, scheme.onSurfaceVariant)
@@ -40,6 +40,7 @@ internal class MapPalette(scheme: ColorScheme) {
         fun fill(id: String, color: Int) {
             val paint = PropertyFactory.fillColor(color)
             style.getLayerAs<FillLayer>(id)?.setProperties(paint)
+            style.getLayerAs<FillLayer>("backup-$id")?.setProperties(paint)
             if (id in CityStyle.layers) {
                 style.getLayerAs<FillLayer>("${CityStyle.PREVIEW}-$id")?.setProperties(paint)
             }
@@ -47,12 +48,13 @@ internal class MapPalette(scheme: ColorScheme) {
         fun line(id: String, color: Int) {
             val paint = PropertyFactory.lineColor(color)
             style.getLayerAs<LineLayer>(id)?.setProperties(paint)
+            style.getLayerAs<LineLayer>("backup-$id")?.setProperties(paint)
             if (id in CityStyle.layers) {
                 style.getLayerAs<LineLayer>("${CityStyle.PREVIEW}-$id")?.setProperties(paint)
             }
         }
         fun label(id: String, color: Int, halo: Int = ground) {
-            style.getLayerAs<SymbolLayer>(id)?.setProperties(
+            for (key in listOf(id, "backup-$id")) style.getLayerAs<SymbolLayer>(key)?.setProperties(
                 PropertyFactory.textColor(color), PropertyFactory.textHaloColor(halo),
             )
         }

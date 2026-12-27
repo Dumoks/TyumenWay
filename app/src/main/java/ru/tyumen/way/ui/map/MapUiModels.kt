@@ -93,6 +93,7 @@ data class RouteCardState(
     val scheduleEntry: ResolvedScheduleEntry? = null,
     val scheduleLoading: Boolean = true,
     val loading: Boolean = true,
+    val vehicles: List<LiveVehicle> = emptyList(),
     val live: LiveFeed<RouteLiveData> = LiveFeed.Loading,
     /** Идёт точечное обновление маршрута с api.tgt72.ru. */
     val refreshing: Boolean = false,
@@ -169,6 +170,7 @@ data class MapRouteRender(
 
 /** Снимок всего, что рисуется поверх базовой карты. */
 data class MapRenderState(
+    val trip: TripDrawing? = null,
     val stops: List<StopEntity> = emptyList(),
     val highlightedStop: GeoPoint? = null,
     val route: MapRouteRender? = null,

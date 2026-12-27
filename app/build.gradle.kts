@@ -7,7 +7,7 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-val appVersionName = "1.2.2"
+val appVersionName = "1.3.0"
 
 android {
     namespace = "ru.tyumen.way"
@@ -25,7 +25,7 @@ android {
         applicationId = "ru.tyumen.way"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
+        versionCode = 6
         versionName = appVersionName
 
         vectorDrawables {

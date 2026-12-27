@@ -184,6 +184,13 @@ fun RouteSheetContent(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                if (card.vehicles.isNotEmpty()) {
+                    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                        val label = if (card.vehicles.first().carId < 0) "Примерно (по расписанию)" else "По координатам"
+                        Text("$label · ${card.vehicles.size}", Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            style = MaterialTheme.typography.labelMedium)
+                    }
+                }
                 if (selectedStop != null) {
                     Spacer(Modifier.height(12.dp))
                     val next = livePredictions.firstOrNull().takeIf { isToday }
@@ -312,24 +319,8 @@ fun RouteSheetContent(
                     modifier = Modifier.padding(top = 6.dp),
                 )
 
-                if (card.live is LiveFeed.Online) {
-                    val vehiclesCount = liveRoute?.vehicles?.size ?: 0
-                    Spacer(Modifier.height(8.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        LiveDot()
-                        Spacer(Modifier.width(7.dp))
-                        Text(
-                            text = if (vehiclesCount > 0) {
-                                stringResource(R.string.route_live_vehicles, NumberText.format(vehiclesCount))
-                            } else {
-                                stringResource(R.string.route_live_vehicles_none)
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                if (card.live is LiveFeed.Online && card.vehicles.isEmpty()) {
+                    Text("Нет позиций для показа", style = MaterialTheme.typography.labelMedium)
                 }
             }
         }

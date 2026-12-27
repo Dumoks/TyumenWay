@@ -32,6 +32,20 @@ data class VehiclePlacement(
  * а азимут — по направлению соответствующего сегмента нитки.
  */
 object RouteGeo {
+    /** Restrict matching to subsequent vertices on loops and retraced streets. */
+    fun section(track: List<GeoPoint>, calls: List<GeoPoint>): List<GeoPoint> {
+        if (track.size < 2 || calls.size < 2) return calls
+        var first = 0
+        var last = 0
+        for ((i, point) in calls.withIndex()) {
+            val index = (last..track.lastIndex).minByOrNull { distanceMeters(track[it], point) } ?: return calls
+            if (distanceMeters(track[index], point) > 160) return calls
+            if (i == 0) first = index
+            last = index
+        }
+        return if (last > first) track.subList(first, last + 1) else calls
+    }
+
 
     private const val METERS_PER_DEG_LAT: Double = 110_540.0
     private const val METERS_PER_DEG_LON_EQUATOR: Double = 111_320.0

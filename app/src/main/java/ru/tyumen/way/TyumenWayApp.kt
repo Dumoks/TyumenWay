@@ -3,6 +3,7 @@ package ru.tyumen.way
 import android.app.Application
 import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
+import ru.tyumen.way.data.map.TileFallback
 import okhttp3.Dispatcher
 import okhttp3.Protocol
 import okhttp3.Response
@@ -35,14 +36,9 @@ class TyumenWayApp : Application() {
         }.build()
         val network = OkHttpClient.Builder()
             .dispatcher(Dispatcher().apply { maxRequestsPerHost = 16 })
-            .readTimeout(20, TimeUnit.SECONDS)
-            .addNetworkInterceptor { chain ->
-                val response = chain.proceed(chain.request())
-                if (response.isSuccessful && response.request.url.encodedPath.startsWith("/planet/")) {
-                    android.util.Log.d("TyumenMap", "OpenFreeMap response received")
-                }
-                response
-            }.build()
+            .callTimeout(12, TimeUnit.SECONDS)
+            .addInterceptor(TileFallback())
+            .build()
         HttpRequestUtil.setOkHttpClient(
             okhttp3.Call.Factory { request ->
                 val bundled = request.url.host == "tiles.openfreemap.org" &&

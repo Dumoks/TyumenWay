@@ -110,7 +110,6 @@ import ru.tyumen.way.di.AppContainer
 import ru.tyumen.way.domain.DepartureCalculator
 import ru.tyumen.way.domain.GeoPoint
 import ru.tyumen.way.domain.SyncUiState
-import ru.tyumen.way.domain.live.LiveFeed
 
 /**
  * Главный экран TyumenWay: карта MapLibre на весь экран, нижний поиск,
@@ -204,9 +203,12 @@ fun MapHomeScreen(
 
     LaunchedEffect(controller, colors) { controller.updateColors(colors) }
 
+    var planner by remember { mutableStateOf<TripState?>(null) }
+    val drawing = planner?.drawing
     val routeCard = ui.routeCard
     val stopCard = ui.stopCard
     val renderState = remember(
+        drawing,
         ui.stops,
         stopCard?.stop,
         routeCard?.routeId,
@@ -216,7 +218,7 @@ fun MapHomeScreen(
         routeCard?.secondaryGeometry,
         routeCard?.primaryStops,
         routeCard?.selectedStop,
-        routeCard?.live,
+        routeCard?.vehicles,
         ui.userLocation,
     ) {
         val highlighted: GeoPoint? = when {
@@ -247,8 +249,9 @@ fun MapHomeScreen(
         } else {
             null
         }
-        val vehicles = (routeCard?.live as? LiveFeed.Online)?.value?.vehicles.orEmpty()
+        val vehicles = routeCard?.vehicles.orEmpty()
         MapRenderState(
+            trip = drawing,
             stops = ui.stops,
             highlightedStop = highlighted,
             route = routeRender,
@@ -307,7 +310,7 @@ fun MapHomeScreen(
         (preferredPeek + navigationInset).coerceAtMost(windowHeightDp * 0.48f)
     } else 0.dp
     val topInset = WindowInsets.statusBars.getTop(density).toFloat()
-    val cover = if (place != null) PLACE_CARD_HEIGHT_DP.dp + navigationInset else sheetPeekHeight
+    val cover = if (planner != null) 295.dp + navigationInset else if (place != null) PLACE_CARD_HEIGHT_DP.dp + navigationInset else sheetPeekHeight
     SideEffect {
         with(density) { controller.setInsets(topInset, navigationInset.toPx(), cover.toPx()) }
     }
@@ -571,7 +574,10 @@ fun MapHomeScreen(
                         )
                     }
 
-                    if (ui.sheet == SheetMode.None || ui.searchActive) {
+                    if (planner != null) {
+                        TripPanel(planner!!, ui, controller, container.database.transitDao(), onMyLocationClick,
+                            { planner = null }, Modifier.align(Alignment.BottomCenter))
+                    } else if (ui.sheet == SheetMode.None || ui.searchActive) {
                         MapBottomOverlay(
                             state = ui,
                             onOpenSearch = viewModel::openSearch,
@@ -581,11 +587,16 @@ fun MapHomeScreen(
                             onPlaceSelected = viewModel::openPlace,
                             onRouteSelected = viewModel::openRouteFromSearch,
                             onOpenSettings = onOpenSettings,
+                            onPlan = {
+                                planner = TripState().apply {
+                                    a = ui.userLocation?.let { Endpoint("Моё местоположение", GeoPoint(it.lat, it.lon)) }
+                                }
+                            },
                             modifier = Modifier.align(Alignment.BottomCenter),
                         )
                     }
 
-                    if (!ui.searchActive && ui.sheet == SheetMode.None) {
+                    if (planner == null && !ui.searchActive && ui.sheet == SheetMode.None) {
                         Row(
                             Modifier.align(Alignment.BottomStart)
                                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
@@ -599,7 +610,7 @@ fun MapHomeScreen(
                     }
 
                     MapSideControls(
-                        visible = controls.visible && !ui.searchActive && sheetState.targetValue != SheetValue.Expanded,
+                        visible = (planner == null || planner?.picking == true || drawing != null) && controls.visible && !ui.searchActive && sheetState.targetValue != SheetValue.Expanded,
                         onZoomIn = viewModel::zoomIn,
                         onZoomOut = viewModel::zoomOut,
                         onMyLocation = onMyLocationClick,
@@ -607,7 +618,7 @@ fun MapHomeScreen(
                             .align(Alignment.BottomEnd)
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                             .imePadding()
-                            .padding(bottom = controlOffset, end = 16.dp),
+                            .padding(bottom = (controlOffset - 22.dp).coerceAtLeast(0.dp)),
                     )
                 }
             }

@@ -1,6 +1,7 @@
 package ru.tyumen.way.ui.map
 
 import androidx.lifecycle.ViewModel
+import ru.tyumen.way.domain.live.ScheduledVehicles
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
@@ -498,6 +499,7 @@ class MapViewModel(
                         scheduleEntry = null,
                         scheduleLoading = true,
                         live = LiveFeed.Loading,
+                        vehicles = emptyList(),
                     ),
                 )
             }
@@ -746,7 +748,12 @@ class MapViewModel(
     private fun startRoutePolling(routeId: Int, direction: Int) {
         routePollJob?.cancel()
         routePollJob = viewModelScope.launch {
-            liveRepository.observeRouteLive(routeId, direction).collect { feed ->
+            combine(liveRepository.observeRouteLive(routeId, direction),
+                liveRepository.scheduled(routeId, direction)) { feed, scheduled ->
+                val data = (feed as? LiveFeed.Online)?.value
+                val vehicles = ScheduledVehicles.select(data?.coordinates.orEmpty(), scheduled)
+                feed to vehicles
+            }.collect { (feed, vehicles) ->
                 _uiState.update { state ->
                     val card = state.routeCard
                     val mode = state.sheet as? SheetMode.Route
@@ -754,7 +761,7 @@ class MapViewModel(
                         card.routeId == routeId && card.direction == direction &&
                         mode.routeId == routeId && mode.direction == direction
                     ) {
-                        state.copy(routeCard = card.copy(live = feed))
+                        state.copy(routeCard = card.copy(live = feed, vehicles = vehicles))
                     } else {
                         state
                     }

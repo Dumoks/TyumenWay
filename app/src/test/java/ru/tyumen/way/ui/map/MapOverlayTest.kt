@@ -44,18 +44,19 @@ class MapOverlayTest {
                         onCloseSearch = { state = state.copy(searchActive = false) },
                         onQueryChange = { state = state.copy(query = it) },
                         onStopSelected = {}, onRouteSelected = {}, onPlaceSelected = {},
-                        onOpenSettings = { settings = true },
+                        onPlan = {}, onOpenSettings = { settings = true },
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
                 }
             }
         }
-        compose.onNodeWithText("Настройки").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Настройки").assertIsDisplayed()
+        compose.onNodeWithText("Маршрут").assertIsDisplayed()
         compose.onNodeWithText("Поиск").performClick()
         compose.onNode(hasSetTextAction()).assertIsDisplayed().assertIsFocused().performTextInput("25")
         compose.onNodeWithText("25").assertIsDisplayed()
         compose.onNodeWithContentDescription("Закрыть поиск").performClick()
-        compose.onNodeWithText("Настройки").performClick()
+        compose.onNodeWithContentDescription("Настройки").performClick()
         compose.runOnIdle { assertTrue(settings) }
     }
 }

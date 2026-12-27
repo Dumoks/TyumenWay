@@ -27,6 +27,10 @@ data class PredictionOrderItemDto(
     @SerialName("car_id") val carId: Int = 0,
     @SerialName("checkpoints_to_current") val checkpointsToCurrent: Int = 0,
     val prediction: PredictionInfoDto = PredictionInfoDto(),
+    // Optional only. Public responses generally contain distance and ETA alone.
+    val lat: Double? = null,
+    val lon: Double? = null,
+    val azimuth: Float? = null,
 )
 
 /** Время прибытия и признак достоверности прогноза. */

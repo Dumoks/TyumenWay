@@ -12,6 +12,19 @@ import kotlinx.coroutines.flow.Flow
  */
 @Dao
 interface TransitDao {
+    // Exact date overrides precede weekly rows, including empty cancellations.
+    @Query("""
+        SELECT s.routeId, r.number, s.direction, s.stopIndex, s.stopId,
+               p.name, p.lat, p.lon, s.times, s.shortTripTimes
+          FROM schedules s JOIN routes r ON r.id=s.routeId JOIN stops p ON p.id=s.stopId
+         WHERE s.isPrimary=1 AND (:route IS NULL OR s.routeId=:route)
+           AND (s.serviceDate=:date OR (s.serviceDate IS NULL AND (s.dayOfWeekMask & :bit)!=0
+                AND (r.scheduleHorizonStart='' OR :date NOT BETWEEN r.scheduleHorizonStart AND r.scheduleHorizonEnd
+                     OR instr(',' || r.serviceDates || ',', ',' || :date || ',')>0)))
+         ORDER BY s.routeId, s.direction, s.stopIndex, s.serviceDate DESC
+    """)
+    suspend fun timetable(date: String, bit: Int, route: Int? = null): List<TimetableRow>
+
 
     // ---------------------------------------------------------------------
     // Счётчики и состояние синхронизации

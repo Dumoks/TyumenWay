@@ -11,6 +11,15 @@ internal object CityStyle {
     val layers = setOf("blocks", "woodland", "parks", "gardens", "water", "streams",
         "rail", "streets-edge", "avenues-edge", "streets", "avenues")
 
+    // Shortbread uses different source layers and "kind" instead of "class".
+    val backup = mapOf(
+        "blocks" to "land", "woodland" to "land", "gardens" to "sites",
+        "water" to "water_polygons", "streams" to "water_lines", "buildings" to "buildings",
+        "streets-edge" to "streets", "avenues-edge" to "streets", "streets" to "streets",
+        "avenues" to "streets", "street-names" to "street_labels", "side-streets" to "street_labels",
+        "house-numbers" to "addresses",
+    )
+
     fun withOverview(json: String): String {
         val style = JsonParser.parseString(json).asJsonObject
         val sources = style.getAsJsonObject("sources")
@@ -36,7 +45,23 @@ internal object CityStyle {
                     addProperty("id", "$PREVIEW-$id")
                 })
             }
-            original.drop(1).forEach { add(it) }
+            for (layer in original.drop(1)) {
+                add(layer)
+                val id = layer["id"].asString
+                val sourceLayer = backup[id] ?: continue
+                add(layer.deepCopy().apply {
+                    addProperty("id", "backup-$id")
+                    addProperty("source-layer", sourceLayer)
+                    getAsJsonArray("filter")?.let { filter ->
+                        filter.set(1, com.google.gson.JsonPrimitive("kind"))
+                        if ("streets" in id) {
+                            filter.add("residential")
+                            filter.add("unclassified")
+                            filter.add("living_street")
+                        }
+                    }
+                })
+            }
         })
         return style.toString()
     }
