@@ -49,3 +49,4 @@ screenshots/
 !app/src/main/res/**/*
 !docs/images/*.png
 !docs/images/*.webp
+promo/
