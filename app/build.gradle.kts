@@ -27,7 +27,7 @@ android {
         applicationId = "io.github.dumoks.tyumenway"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
+        versionCode = 7
         versionName = appVersionName
 
         vectorDrawables {

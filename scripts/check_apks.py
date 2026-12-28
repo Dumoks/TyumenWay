@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 APK_DIR = ROOT / "app/build/outputs/apk"
 PACKAGE = "io.github.dumoks.tyumenway"
 TOOLS = Path(os.environ["ANDROID_HOME"]) / "build-tools/37.0.0"
-ARCH = {"arm64": ("arm64-v8a", 102), "armv7": ("armeabi-v7a", 101), "universal": (None, 100)}
+ARCH = {"arm64": ("arm64-v8a", 72), "armv7": ("armeabi-v7a", 71), "universal": (None, 70)}
 ELF = {"arm64-v8a": (2, 183), "armeabi-v7a": (1, 40), "x86": (1, 3), "x86_64": (2, 62)}
 
 
@@ -21,7 +21,7 @@ def require(condition, message):
 
 
 def check_manifest(apk, github):
-    manifest = subprocess.check_output([TOOLS / "aapt", "dump", "xmltree", apk, "AndroidManifest.xml"], text=True)
+    manifest = subprocess.check_output([TOOLS / "aapt", "dump", "xmltree", apk, "AndroidManifest.xml"], encoding="utf-8")
     authorities = re.findall(r'android:authorities\([^)]*\)="([^"]+)"', manifest)
     require(all(name.startswith(PACKAGE + ".") for name in authorities), str(authorities))
     require(("android.permission.REQUEST_INSTALL_PACKAGES" in manifest) == github, f"Install permission in {apk}")
@@ -40,11 +40,11 @@ def verify(channel):
     for label, (abi, code) in ARCH.items():
         apk = out / f"{prefix}-{label}-release.apk"
         check_manifest(apk, channel == "github")
-        badging = subprocess.check_output([TOOLS / "aapt", "dump", "badging", apk], text=True)
+        badging = subprocess.check_output([TOOLS / "aapt", "dump", "badging", apk], encoding="utf-8")
         package = badging.splitlines()[0]
         require(f"name='{PACKAGE}'" in package and "versionName='1.4.0'" in package
                 and f"versionCode='{code}'" in package, package)
-        cert = subprocess.check_output([TOOLS / "apksigner", "verify", "--print-certs", apk], text=True)
+        cert = subprocess.check_output([TOOLS / ("apksigner.bat" if os.name == "nt" else "apksigner"), "verify", "--print-certs", apk], encoding="utf-8")
         signers.add(next(line for line in cert.splitlines() if "certificate SHA-256 digest:" in line))
         with zipfile.ZipFile(apk) as archive:
             libs = {}
