@@ -26,8 +26,18 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import ru.tyumen.way.ui.theme.TyumenWayTheme
 
+// Release APKs must not export the Compose test host. Register it only in Robolectric.
+class OverlayTestApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        org.robolectric.Shadows.shadowOf(packageManager).addActivityIfNotPresent(
+            android.content.ComponentName(this, androidx.activity.ComponentActivity::class.java),
+        )
+    }
+}
+
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = Application::class, qualifiers = "ru-rRU-w360dp-h800dp")
+@Config(sdk = [34], application = OverlayTestApplication::class, qualifiers = "ru-rRU-w360dp-h800dp")
 class MapOverlayTest {
     @get:Rule val compose = createComposeRule()
 

@@ -45,7 +45,9 @@ data class Ride(val line: Service, val from: Int, val to: Int, val walk: Int,
     val board get() = line.stops[from]
     val exit get() = line.stops[to]
 }
-data class Journey(val rides: List<Ride>, val endWalk: Int, val start: Int, val badge: String = "") {
+data class Journey(val rides: List<Ride>, val endWalk: Int, val start: Int, val badge: String = "",
+                   val footpaths: List<List<GeoPoint>> = emptyList(),
+                   val walkingMeters: Double = 0.0) {
     val minutes get() = rides.last().arrive + endWalk - start
     val walking get() = rides.sumOf { it.walk } + endWalk
     val transfers get() = rides.size - 1
@@ -133,7 +135,7 @@ object Raptor {
     private fun cell(p: GeoPoint) = (p.lat * 250).toInt() to (p.lon * 150).toInt()
 
     fun rank(options: List<Journey>): List<Journey> {
-        val sorted = options.sortedWith(compareBy<Journey> { it.minutes }.thenBy { it.walking })
+        val sorted = options.sortedWith(compareBy<Journey> { it.minutes }.thenBy { it.walking }.thenBy { it.walkingMeters })
             .distinctBy { j -> j.rides.map { it.line.id to it.line.direction } }
         val fast = sorted.firstOrNull() ?: return emptyList()
         val optimal = sorted.minBy { it.minutes + it.transfers * 8 + it.walking / 2 }
