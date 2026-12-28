@@ -138,13 +138,19 @@ object Raptor {
         val sorted = options.sortedWith(compareBy<Journey> { it.minutes }.thenBy { it.walking }.thenBy { it.walkingMeters })
             .distinctBy { j -> j.rides.map { it.line.id to it.line.direction } }
         val fast = sorted.firstOrNull() ?: return emptyList()
-        val optimal = sorted.minBy { it.minutes + it.transfers * 8 + it.walking / 2 }
+        val optimal = sorted.minBy {
+            val walkMinutes = if (it.footpaths.isEmpty()) it.walking.toDouble() else it.walkingMeters / 80
+            it.minutes + it.transfers * 8 + walkMinutes / 2
+        }
         val direct = sorted.minWith(compareBy<Journey> { it.transfers }
             .thenBy { it === optimal || it === fast }.thenBy { it.minutes })
-        // A single itinerary can win multiple categories.
-        return listOf(optimal.copy(badge = "Оптимальный"),
-            direct.copy(badge = if (direct.transfers == 0) "Без пересадок" else "Дешевле"),
-            fast.copy(badge = "Самый быстрый")) +
-            sorted.filter { it !== optimal && it !== direct && it !== fast }
+        return buildList {
+            add(optimal.copy(badge = "Оптимальный"))
+            if (direct !== optimal) {
+                add(direct.copy(badge = if (direct.transfers == 0) "Без пересадок" else "Меньше пересадок"))
+            }
+            if (fast !== optimal && fast !== direct) add(fast.copy(badge = "Самый быстрый"))
+            addAll(sorted.filter { it !== optimal && it !== direct && it !== fast })
+        }
     }
 }

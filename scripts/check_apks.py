@@ -1,12 +1,15 @@
-"""Verify the three GitHub APKs after assembleGithubRelease (Python 3.9+)."""
+"""Verify the GitHub APKs or both channels after assembleRelease (Python 3.9+)."""
+import argparse
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "app/build/outputs/apk/github/release"
+APK_DIR = ROOT / "app/build/outputs/apk"
+PACKAGE = "io.github.dumoks.tyumenway"
 TOOLS = Path(os.environ["ANDROID_HOME"]) / "build-tools/37.0.0"
 ARCH = {"arm64": ("arm64-v8a", 102), "armv7": ("armeabi-v7a", 101), "universal": (None, 100)}
 ELF = {"arm64-v8a": (2, 183), "armeabi-v7a": (1, 40), "x86": (1, 3), "x86_64": (2, 62)}
@@ -17,17 +20,29 @@ def require(condition, message):
         raise SystemExit(message)
 
 
-def verify():
-    outputs = json.loads((OUT / "output-metadata.json").read_text())["elements"]
-    expected = {f"TyumenWay-v1.4.0-{label}-release.apk" for label in ARCH}
+def check_manifest(apk, github):
+    manifest = subprocess.check_output([TOOLS / "aapt", "dump", "xmltree", apk, "AndroidManifest.xml"], text=True)
+    authorities = re.findall(r'android:authorities\([^)]*\)="([^"]+)"', manifest)
+    require(all(name.startswith(PACKAGE + ".") for name in authorities), str(authorities))
+    require(("android.permission.REQUEST_INSTALL_PACKAGES" in manifest) == github, f"Install permission in {apk}")
+    require((PACKAGE + ".updates" in authorities) == github, f"Update authority in {apk}")
+    require(("androidx.core.content.FileProvider" in manifest) == github, f"FileProvider in {apk}")
+
+
+def verify(channel):
+    out = APK_DIR / channel / "release"
+    prefix = "TyumenWay-v1.4.0" + ("" if channel == "github" else "-galaxystore")
+    outputs = json.loads((out / "output-metadata.json").read_text())["elements"]
+    expected = {f"{prefix}-{label}-release.apk" for label in ARCH}
     require({item["outputFile"] for item in outputs} == expected, "Unexpected APK names")
-    require({file.name for file in OUT.glob("*.apk")} == expected, "Missing or stale APK")
+    require({file.name for file in out.glob("*.apk")} == expected, "Missing or stale APK")
     signers = set()
     for label, (abi, code) in ARCH.items():
-        apk = OUT / f"TyumenWay-v1.4.0-{label}-release.apk"
+        apk = out / f"{prefix}-{label}-release.apk"
+        check_manifest(apk, channel == "github")
         badging = subprocess.check_output([TOOLS / "aapt", "dump", "badging", apk], text=True)
         package = badging.splitlines()[0]
-        require("name='io.github.dumoks.tyumenway'" in package and "versionName='1.4.0'" in package
+        require(f"name='{PACKAGE}'" in package and "versionName='1.4.0'" in package
                 and f"versionCode='{code}'" in package, package)
         cert = subprocess.check_output([TOOLS / "apksigner", "verify", "--print-certs", apk], text=True)
         signers.add(next(line for line in cert.splitlines() if "certificate SHA-256 digest:" in line))
@@ -47,7 +62,14 @@ def verify():
             require(all("libmaplibre.so" in names for names in libs.values()), str(libs))
             print(apk, code, {cpu: len(names) for cpu, names in libs.items()})
     require(len(signers) == 1, "Different APK signing certificates")
+    return signers.pop()
 
 
 if __name__ == "__main__":
-    verify()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--both", action="store_true", help="Also verify Galaxy Store APKs")
+    args = parser.parse_args()
+    signer = verify("github")
+    if args.both:
+        require(signer == verify("galaxystore"), "Channel signing certificates differ")
+    print(signer)

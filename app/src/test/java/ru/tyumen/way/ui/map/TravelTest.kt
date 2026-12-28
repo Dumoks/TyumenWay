@@ -7,6 +7,7 @@ import org.junit.Test
 import ru.tyumen.way.domain.*
 import ru.tyumen.way.ui.apkName
 import ru.tyumen.way.ui.newerVersion
+import ru.tyumen.way.ui.shouldCheck
 
 class TravelTest {
     private val date = LocalDate.of(2026, 12, 31)
@@ -26,6 +27,16 @@ class TravelTest {
         assertEquals(12600, Payment.BANK.fare(date, listOf(10, 20, 30)))
     }
 
+    @Test fun automaticChecksRespectNetworkAndFullDayInterval() {
+        val checked = 1_000_000_000L
+        assertTrue(shouldCheck(0, checked, manual = false, online = true))
+        assertFalse(shouldCheck(checked, checked + 86_399_999, manual = false, online = true))
+        assertTrue(shouldCheck(checked, checked + 86_400_000, manual = false, online = true))
+        assertTrue(shouldCheck(checked, checked + 1, manual = true, online = true))
+        assertFalse(shouldCheck(0, checked, manual = true, online = false))
+        assertFalse(shouldCheck(0, checked, manual = false, online = false))
+    }
+
     @Test fun numericVersionsAndMatchingChannelOnly() {
         assertTrue(newerVersion("v1.10.0", "1.9.9"))
         assertFalse(newerVersion("v1.4.0", "1.4.0"))
@@ -41,9 +52,26 @@ class TravelTest {
 
     @Test fun localPlacesAndBounds() {
         assertTrue(localSearch("школа 25").any { it.title.contains("25") })
-        assertTrue(localSearch("Кристалл").any { it.detail.contains("Менделеева") })
+        assertTrue(localSearch("школа 2").isEmpty())
+        assertTrue(localSearch("ул. Володарского, д. 6").single().title.contains("ТюмГУ"))
+        assertTrue(localSearch("ТЦ Кристалл").any { it.detail.contains("Менделеева") })
         assertTrue(localSearch("тюмгу").isNotEmpty())
         assertFalse(inCity(GeoPoint(55.75, 37.61)))
+    }
+
+    @Test fun measuredAccessDistanceChangesBestRouteAndTopThree() = runBlocking {
+        val a = GeoPoint(57.15, 65.51)
+        val b = GeoPoint(57.15, 65.59)
+        val stops = listOf(Station(1, "A", a, 0), Station(2, "B", b, 1))
+        val lines = (1..4).map { Service(it, "$it", 0, stops, listOf(intArrayOf(610, 630 + it))) }
+        val options = Raptor.plan(lines, a, b, 600)
+        val offline = refine(options, a, b, false)
+        assertEquals(listOf(1, 2, 3), offline.map { it.rides.single().line.id })
+        val measured = options.map { journey ->
+            val meters = if (journey.rides.single().line.id == 1) 640.0 else 0.0
+            requireNotNull(journey.retime(listOf(Footpath(listOf(a), meters), Footpath(listOf(b), 0.0))))
+        }
+        assertEquals(2, Raptor.rank(measured).first().rides.single().line.id)
     }
 
     @Test fun longerPathChangesBoardingAndOfflineResultsRemainDistinct() = runBlocking {

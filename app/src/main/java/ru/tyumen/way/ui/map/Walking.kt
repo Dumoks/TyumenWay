@@ -1,26 +1,42 @@
 package ru.tyumen.way.ui.map
 
 import kotlin.math.ceil
-import kotlinx.coroutines.*
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import org.json.JSONObject
 import ru.tyumen.way.domain.*
 
 internal data class Footpath(val points: List<GeoPoint>, val meters: Double) {
     val minutes get() = ceil(meters / 80).toInt()
 }
 
-private suspend fun route(a: GeoPoint, b: GeoPoint): Footpath? {
-    val path = "${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson&steps=true"
-    val result = cityJson("https://router.project-osrm.org/route/v1/foot/$path".toHttpUrl()) ?: return null
-    return parseFootpath(result, a, b) ?: cityJson(
-        "https://routing.openstreetmap.de/routed-foot/route/v1/foot/$path".toHttpUrl()
-    )?.let { parseFootpath(it, a, b) }
+private const val PRIMARY = "https://router.project-osrm.org/route/v1/foot/"
+private const val PEDESTRIAN = "https://routing.openstreetmap.de/routed-foot/route/v1/foot/"
+
+// Reuse the pedestrian server for this search if the demo server routes cars.
+internal class WalkingRouter(private val request: suspend (HttpUrl) -> JSONObject? = ::cityJson) {
+    private var usePrimary = true
+
+    suspend fun route(a: GeoPoint, b: GeoPoint): Footpath? {
+        val path = "${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson&steps=true"
+        if (usePrimary) {
+            val result = request((PRIMARY + path).toHttpUrl())
+            result?.let { parseFootpath(it, a, b) }?.let { return it }
+            usePrimary = false
+        }
+        return request((PEDESTRIAN + path).toHttpUrl())?.let { parseFootpath(it, a, b) }
+    }
 }
 
-internal fun parseFootpath(result: org.json.JSONObject, a: GeoPoint, b: GeoPoint): Footpath? {
+internal fun parseFootpath(result: JSONObject, a: GeoPoint, b: GeoPoint): Footpath? {
+    if (result.optString("code", "Ok") != "Ok") return null
     val route = result.optJSONArray("routes")?.optJSONObject(0) ?: return null
     // Some public OSRM deployments ignore the profile in the URL.
-    val steps = route.optJSONArray("legs")?.optJSONObject(0)?.optJSONArray("steps") ?: return null
+    val legs = route.optJSONArray("legs") ?: return null
+    if (legs.length() != 1) return null
+    val steps = legs.optJSONObject(0)?.optJSONArray("steps") ?: return null
     if (steps.length() == 0 || (0 until steps.length()).any {
             steps.optJSONObject(it)?.optString("mode") !in listOf("walking", "foot")
         }) return null
@@ -32,7 +48,7 @@ internal fun parseFootpath(result: org.json.JSONObject, a: GeoPoint, b: GeoPoint
     val meters = route.optDouble("distance")
     if (points.size < 2 || !meters.isFinite() || meters <= 0) return null
     val access = RouteGeo.distanceMeters(a, points.first()) + RouteGeo.distanceMeters(b, points.last())
-    if (access > 100) return null
+    if (access > 100 || meters + access + 5 < RouteGeo.distanceMeters(a, b)) return null
     return Footpath((listOf(a) + points + b).distinctConsecutive(), meters + access)
 }
 
@@ -53,17 +69,24 @@ internal fun Journey.retime(paths: List<Footpath>): Journey? {
         walkingMeters = paths.sumOf { it.meters }, badge = "")
 }
 
-internal suspend fun refine(options: List<Journey>, a: GeoPoint, b: GeoPoint, online: Boolean): List<Journey> {
-    val candidates = options.distinctBy { j -> j.rides.map { it.line.id to it.line.direction } }.take(6)
+internal suspend fun refine(
+    options: List<Journey>,
+    a: GeoPoint,
+    b: GeoPoint,
+    online: Boolean,
+    router: WalkingRouter = WalkingRouter(),
+): List<Journey> {
+    val candidates = options.take(6)
     val walks = mutableMapOf<Pair<GeoPoint, GeoPoint>, Footpath>()
     fun legs(j: Journey) = (listOf(a) + j.rides.map { it.exit.point }).zip(j.rides.map { it.board.point } + b)
-    if (online) withTimeoutOrNull(7500) {
-        var requested = false
+    if (online) withTimeoutOrNull(12_000) {
+        // Pace public OSRM calls, counting time already spent waiting for the server.
+        var lastRequest: kotlin.time.TimeMark? = null
         for ((from, to) in candidates.flatMap(::legs).distinct()) {
-            if (RouteGeo.distanceMeters(from, to) < 10) continue
-            if (requested) delay(1000)
-            requested = true
-            val path = route(from, to) ?: continue
+            if (from == to || !inCity(from) || !inCity(to)) continue
+            lastRequest?.let { delay(1000 - it.elapsedNow().inWholeMilliseconds) }
+            lastRequest = kotlin.time.TimeSource.Monotonic.markNow()
+            val path = router.route(from, to) ?: continue
             walks[Pair(from, to)] = path
         }
     }
@@ -72,5 +95,5 @@ internal suspend fun refine(options: List<Journey>, a: GeoPoint, b: GeoPoint, on
             walks[Pair(from, to)] ?: Footpath(listOf(from, to), RouteGeo.distanceMeters(from, to) * 1.2)
         })
     }
-    return Raptor.rank(updated).distinctBy { j -> j.rides.map { it.line.id to it.line.direction } }.take(3)
+    return Raptor.rank(updated).take(3)
 }

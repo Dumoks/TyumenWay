@@ -36,7 +36,7 @@ internal val LocalTravel = staticCompositionLocalOf<TravelPreferences?> { null }
 @Composable
 internal fun TravelSettings() {
     val travel = LocalTravel.current ?: return
-    Column {
+    Column(Modifier.fillMaxWidth()) {
         TextButton({ travel.asking = true }) {
             Text("Проезд · " + (travel.payment?.title ?: "Выбрать способ оплаты"))
         }
@@ -52,6 +52,7 @@ internal fun TravelHost(content: @Composable () -> Unit) {
     val travel = remember { TravelPreferences(context) }
     CompositionLocalProvider(LocalTravel provides travel) { content() }
     if (travel.asking) {
+        val date = cityDate()
         val skip = { travel.choose(travel.payment) }
         AlertDialog(
             onDismissRequest = skip,
@@ -60,14 +61,14 @@ internal fun TravelHost(content: @Composable () -> Unit) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Payment.entries.forEach { method ->
                         TextButton({ travel.choose(method) }, Modifier.fillMaxWidth()) {
-                            Text(method.title, Modifier.weight(1f))
-                            Text(method.fare(cityDate(), listOf(0)).rubles())
+                            Text(method.title, Modifier.weight(1f).padding(end = 8.dp))
+                            Text(method.fare(date, listOf(0)).rubles())
                         }
                     }
                     Text("ТТС · одна бесплатная пересадка за 60 минут", style = MaterialTheme.typography.bodySmall)
                 }
             },
-            confirmButton = { TextButton(skip) { Text("Пропустить") } },
+            confirmButton = { TextButton(skip) { Text(if (travel.payment == null) "Пропустить" else "Отмена") } },
         )
     }
     if (BuildConfig.ENABLE_GITHUB_UPDATER) UpdateSheet(travel)
