@@ -87,6 +87,8 @@ class MapOverlayTest {
                 Box(Modifier.fillMaxSize()) {
                     MapBottomOverlay(
                         state = state,
+                        city = remember { CityData(org.robolectric.RuntimeEnvironment.getApplication().assets) },
+                        onAddress = {},
                         onOpenSearch = { state = state.copy(searchActive = true) },
                         onCloseSearch = { state = state.copy(searchActive = false) },
                         onQueryChange = { state = state.copy(query = it) },

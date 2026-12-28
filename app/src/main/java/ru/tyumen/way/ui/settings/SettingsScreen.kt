@@ -619,6 +619,11 @@ private fun AboutCard() {
             )
             Spacer(Modifier.height(4.dp))
             TextButton(
+                onClick = { uriHandler.openUri("https://www.openstreetmap.org/copyright") },
+            ) {
+                Text("Карта MapLibre · © OpenStreetMap contributors (ODbL)")
+            }
+            TextButton(
                 onClick = { uriHandler.openUri(BuildConfig.DATA_SOURCE_URL) },
                 contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
             ) {

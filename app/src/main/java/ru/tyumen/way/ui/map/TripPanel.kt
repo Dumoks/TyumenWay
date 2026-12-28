@@ -26,10 +26,11 @@ import ru.tyumen.way.data.local.TransitDao
 import ru.tyumen.way.domain.*
 import ru.tyumen.way.ui.LocalTravel
 import ru.tyumen.way.ui.cityDate
-import ru.tyumen.way.util.TextNormalizer
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withTimeoutOrNull
 import ru.tyumen.way.util.TransitTime
 
-internal data class Endpoint(val title: String, val point: GeoPoint, val detail: String = "")
+internal data class Endpoint(val title: String, val point: GeoPoint, val detail: String = "", val stopId: Int? = null)
 internal class TripState {
     var a by mutableStateOf<Endpoint?>(null)
     var b by mutableStateOf<Endpoint?>(null)
@@ -39,6 +40,7 @@ internal class TripState {
     var results by mutableStateOf<List<Journey>?>(null)
     var selected by mutableStateOf<Journey?>(null)
     var drawing by mutableStateOf<TripDrawing?>(null)
+    var walk by mutableStateOf<Footpath?>(null)
     var locating by mutableStateOf(false)
 
     fun choose(value: Endpoint) {
@@ -70,12 +72,35 @@ private suspend fun Journey.draw(dao: TransitDao, a: GeoPoint, b: GeoPoint): Tri
 }
 
 @Composable
+internal fun citySuggestions(city: CityData, query: String, ui: MapUiState, includeSecret: Boolean): List<Endpoint> {
+    val remote by produceState(emptyList<Endpoint>(), query, ui.isOnline) {
+        value = emptyList()
+        if (ui.isOnline && query.trim().length >= 3 && query.any(Char::isLetter)) {
+            delay(500)
+            value = photon(query.trim())
+        }
+    }
+    val local by produceState(emptyList<Endpoint>(), query, ui.stops) {
+        value = emptyList()
+        if (query.isNotBlank()) {
+            value = withContext(Dispatchers.Default) { city.index.search(query, ui.stops) }
+        }
+    }
+    return remember(local, remote, query) {
+        val special = TyumenPlace.search(query).filter { includeSecret && it == TyumenPlace.SECRET }
+            .map { Endpoint(it.title, GeoPoint(it.lat, it.lon), it.address) }
+        (special + local.take(10) + remote + local.drop(10)).distinctBy { it.title to it.point }
+    }
+}
+
+@Composable
 internal fun TripPanel(
     state: TripState, ui: MapUiState, controller: TransitMapController, dao: TransitDao,
-    locate: () -> Unit, close: () -> Unit, modifier: Modifier,
+    city: CityData, locate: () -> Unit, close: () -> Unit, modifier: Modifier,
 ) {
     val online by rememberUpdatedState(ui.isOnline)
     val scope = rememberCoroutineScope()
+    val reverseJobs = remember { arrayOfNulls<Job>(2) }
     val stops by rememberUpdatedState(ui.stops)
     val origin = state.a
     val destination = state.b
@@ -90,13 +115,17 @@ internal fun TripPanel(
     DisposableEffect(controller) {
         controller.interceptTap = { p ->
             if (state.picking) {
-                val slot = state.editing
-                val initial = Endpoint(nearbyName(p, stops), p)
+                val slot = checkNotNull(state.editing)
+                val reverseGeocodeJob = reverseJobs[slot]
+                reverseGeocodeJob?.cancel()
+                val initial = Endpoint("Определяем адрес…", p)
                 state.choose(initial)
-                scope.launch {
-                    if (!online) return@launch
-                    val place = photon(point = p).firstOrNull() ?: return@launch
-                    val named = initial.copy(title = place.title, detail = place.detail)
+                reverseJobs[slot] = scope.launch {
+                    val local = withContext(Dispatchers.Default) { city.index.reverse(p) }
+                    val remote = if (online && local == null) withTimeoutOrNull(1600) {
+                        photon(point = p).firstOrNull()
+                    } else null
+                    val named = initial.copy(title = (local ?: remote)?.title ?: nearbyName(p, stops))
                     if (slot == 0 && state.a === initial) state.a = named
                     if (slot == 1 && state.b === initial) state.b = named
                 }
@@ -107,6 +136,7 @@ internal fun TripPanel(
     }
     fun back() {
         when {
+            state.walk != null -> { state.walk = null; state.drawing = null }
             selected != null -> { state.selected = null; state.drawing = null }
             state.picking -> state.picking = false
             edit != null -> { state.editing = null; state.locating = false }
@@ -115,6 +145,7 @@ internal fun TripPanel(
         }
     }
     BackHandler { back() }
+    var walkingOnly by remember { mutableStateOf(false) }
     LaunchedEffect(loading, selected, origin?.point, destination?.point, edit) {
         if (edit != null) loading = false
         if (origin == null || destination == null || edit != null) return@LaunchedEffect
@@ -123,13 +154,21 @@ internal fun TripPanel(
                 val drawing = withContext(Dispatchers.Default) { selected.draw(dao, origin.point, destination.point) }
                 state.drawing = drawing
                 controller.handleCommand(MapCommand.FitRoute(drawing.lines.flatten() + drawing.walks.flatten(), 295f))
+            } else if (loading && walkingOnly) {
+                val path = withContext(Dispatchers.Default) {
+                    WalkingRouter().route(origin.point, destination.point, online) { city.graph }
+                }
+                state.walk = path
+                state.drawing = TripDrawing(emptyList(), listOf(path.points))
+                controller.handleCommand(MapCommand.FitRoute(path.points, 180f))
+                loading = false
             } else if (loading) {
                 val now = ZonedDateTime.now(ZoneId.of("Asia/Yekaterinburg"))
                 state.serviceDate = now.toLocalDate()
                 state.results = withContext(Dispatchers.Default) {
                     val options = Raptor.plan(dao.services(now.toLocalDate()), origin.point, destination.point,
                         (now.toLocalTime().toSecondOfDay() + 59) / 60)
-                    refine(options, origin.point, destination.point, online)
+                    refine(options, origin.point, destination.point, online, { city.graph })
                 }
                 loading = false
             }
@@ -148,10 +187,11 @@ internal fun TripPanel(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (edit != null || state.results != null) IconButton(onClick = ::back) {
+            if (edit != null || state.results != null || state.walk != null) IconButton(onClick = ::back) {
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Назад")
             }
             Text(when {
+                state.walk != null -> "Пешком"
                 state.picking -> "Нажмите на карту"
                 edit != null -> if (edit == 0) "Откуда" else "Куда"
                 selected != null -> "${selected.minutes} мин · ${selected.rides.joinToString(" → ") { "№" + it.line.number }}"
@@ -174,32 +214,19 @@ internal fun TripPanel(
                     }) { Text("Моё местоположение") }
                 }
                 if (state.locating) Text("Ждём координаты… Можно выбрать точку вручную.")
-                val remote by produceState(emptyList<Endpoint>(), query, online) {
-                    value = emptyList()
-                    if (online && query.trim().length >= 3) {
-                        delay(500)
-                        value = photon(query.trim())
-                    }
-                }
-                val matches = remember(ui.stops, query, remote) {
-                    val key = TextNormalizer.normalize(query)
-                    val places = localSearch(query) + remote + TyumenPlace.search(query)
-                        .filter { it == TyumenPlace.SECRET }
-                        .map { Endpoint(it.title, GeoPoint(it.lat, it.lon), it.address) }
-                    val matchingStops = ui.stops.filter { key in it.nameNormalized || key in it.streetNormalized }
-                        .sortedByDescending { it.nameNormalized.startsWith(key) }
-                        .map { Endpoint(it.name, GeoPoint(it.lat, it.lon), it.street) }
-                    places.distinctBy { it.title to it.point } + matchingStops
-                }
+                val matches = citySuggestions(city, query, ui, includeSecret = true)
                 LazyColumn(Modifier.weight(1f, fill = false)) {
-                    if (matches.isEmpty()) item { Text("Нет совпадений. Выберите точку на карте.") }
+                    if (query.isNotBlank() && matches.isEmpty()) item { Text("Нет совпадений. Выберите точку на карте.") }
                     items(matches) { p ->
                         Column(Modifier.fillMaxWidth().clickable { state.choose(p) }.padding(10.dp)) {
                             Text(p.title, style = MaterialTheme.typography.titleSmall)
-                            Text(p.detail, style = MaterialTheme.typography.bodySmall)
+                            if (p.detail.isNotBlank()) Text(p.detail, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
+            }
+            state.walk != null -> state.walk?.let { path ->
+                Text("${path.minutes} мин · ${path.meters.toInt()} м", style = MaterialTheme.typography.titleMedium)
             }
             selected != null -> LazyColumn(Modifier.weight(1f, fill = false)) {
                 item { FareChip(selected, state.serviceDate) }
@@ -243,14 +270,19 @@ internal fun TripPanel(
                     Surface(onClick = { state.editing = index }, shape = RoundedCornerShape(18.dp),
                         color = colors.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
                         Text((if (index == 0) "А    " else "Б    ") + (p?.title ?: if (index == 0) "Откуда" else "Куда"),
-                            Modifier.padding(16.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Modifier.padding(16.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 Text("По расписанию на сегодня · до двух пересадок. Пешие участки примерные.",
                     style = MaterialTheme.typography.bodySmall)
-                Button({ error = false; loading = true }, Modifier.fillMaxWidth(),
-                    enabled = !loading && origin != null && destination != null && origin.point != destination.point) {
-                    Text(if (loading) "Считаем…" else "Построить")
+                val ready = !loading && origin != null && destination != null && origin.point != destination.point
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button({ error = false; walkingOnly = false; loading = true }, Modifier.weight(1f), enabled = ready) {
+                        Text(if (loading && !walkingOnly) "Считаем…" else "Построить")
+                    }
+                    OutlinedButton({ error = false; walkingOnly = true; loading = true }, enabled = ready) {
+                        Text(if (loading && walkingOnly) "Считаем…" else "Пешком")
+                    }
                 }
             }
         }

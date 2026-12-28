@@ -196,6 +196,7 @@ class TransitMapController(
     private fun onMapReady(libreMap: MapLibreMap) {
         map = libreMap
         libreMap.uiSettings.isCompassEnabled = false
+        libreMap.uiSettings.isLogoEnabled = false
         libreMap.uiSettings.isAttributionEnabled = true
         libreMap.uiSettings.isRotateGesturesEnabled = true
         libreMap.uiSettings.isTiltGesturesEnabled = false

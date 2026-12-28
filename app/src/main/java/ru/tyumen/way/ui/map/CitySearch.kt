@@ -14,10 +14,8 @@ import okhttp3.Response
 import org.json.JSONException
 import org.json.JSONObject
 import ru.tyumen.way.BuildConfig
-import ru.tyumen.way.data.local.StopEntity
 import ru.tyumen.way.domain.GeoPoint
 import ru.tyumen.way.domain.RouteGeo
-import ru.tyumen.way.util.TextNormalizer
 
 private val cityHttp = OkHttpClient.Builder().callTimeout(4, TimeUnit.SECONDS).build()
 
@@ -53,35 +51,6 @@ internal val landmarks = listOf(
     Endpoint("Мост Влюблённых", GeoPoint(57.1666, 65.5193), "Набережная Туры"),
 ) + TyumenPlace.entries.filter { it != TyumenPlace.SECRET }.map { Endpoint(it.title, GeoPoint(it.lat, it.lon), it.address) }
 
-private val addressPrefixes = setOf("тюмень", "ул", "улица", "дом", "д")
-private val separators = Regex("[^а-яa-z0-9]+")
-private fun words(text: String) = TextNormalizer.normalize(text).split(separators)
-    .filter(String::isNotEmpty).map { if (it == "трц") "тц" else it }
-
-internal fun localSearch(query: String): List<Endpoint> {
-    val terms = words(query).filterNot { it in addressPrefixes }
-    if (terms.isEmpty()) return emptyList()
-    return landmarks.filter { place ->
-        val tokens = words(place.title + " " + place.detail)
-        terms.all { term ->
-            tokens.any { token ->
-                if (term.first().isDigit()) token.takeWhile(Char::isDigit) == term || token == term
-                else token.startsWith(term)
-            }
-        }
-    }
-}
-
-internal fun nearbyName(point: GeoPoint, stops: List<StopEntity>): String {
-    val nearest = stops.minByOrNull { RouteGeo.distanceMeters(point, GeoPoint(it.lat, it.lon)) }
-    val place = landmarks.minBy { RouteGeo.distanceMeters(point, it.point) }
-    val distance = RouteGeo.distanceMeters(point, place.point)
-    if (nearest == null || distance < RouteGeo.distanceMeters(point, GeoPoint(nearest.lat, nearest.lon))) {
-        return if (distance < 100) place.title else "Ориентир · ${place.title}"
-    }
-    return listOf(nearest.street, "ост. ${nearest.name}").filter(String::isNotBlank).joinToString(" · ")
-}
-
 internal fun inCity(p: GeoPoint) = p.lat in 57.00..57.30 && p.lon in 65.25..65.90
 
 internal suspend fun photon(query: String? = null, point: GeoPoint? = null): List<Endpoint> {
@@ -107,11 +76,16 @@ internal fun parsePlaces(result: JSONObject, point: GeoPoint? = null): List<Endp
         val p = GeoPoint(coords.optDouble(1), coords.optDouble(0))
         val data = feature.optJSONObject("properties") ?: return@mapNotNull null
         if (!inCity(p) || data.field("city") !in listOf("", "Тюмень", "Tyumen")) return@mapNotNull null
-        if (point != null && RouteGeo.distanceMeters(point, p) > 250) return@mapNotNull null
+        if (point != null && RouteGeo.distanceMeters(point, p) > 150) return@mapNotNull null
         val street = data.field("street")
+        if (point != null) {
+            if (street.isBlank()) return@mapNotNull null
+            return@mapNotNull Endpoint(formatAddress(street, data.field("housenumber")), p)
+        }
         val address = if (street.isBlank()) "" else listOf(street, data.field("housenumber"))
             .filter(String::isNotBlank).joinToString(", ")
         val title = data.field("name").ifBlank { address }
         if (title.isBlank()) null else Endpoint(title, p, if (address == title) "" else address)
     }.distinctBy { it.title to it.point }
+        .let { rows -> if (point == null) rows else rows.sortedBy { RouteGeo.distanceMeters(point, it.point) } }
 }

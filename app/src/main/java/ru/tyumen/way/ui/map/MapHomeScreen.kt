@@ -203,6 +203,9 @@ fun MapHomeScreen(
 
     LaunchedEffect(controller, colors) { controller.updateColors(colors) }
 
+    val assets = androidx.compose.ui.platform.LocalContext.current.applicationContext.assets
+    val city = remember { CityData(assets) }
+    LaunchedEffect(city) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { city.index } }
     var planner by remember { mutableStateOf<TripState?>(null) }
     val drawing = planner?.drawing
     val routeCard = ui.routeCard
@@ -575,7 +578,7 @@ fun MapHomeScreen(
                     }
 
                     if (planner != null) {
-                        TripPanel(planner!!, ui, controller, container.database.transitDao(), onMyLocationClick,
+                        TripPanel(planner!!, ui, controller, container.database.transitDao(), city, onMyLocationClick,
                             { planner = null }, Modifier.align(Alignment.BottomCenter))
                     } else if (ui.sheet == SheetMode.None || ui.searchActive) {
                         MapBottomOverlay(
@@ -585,6 +588,15 @@ fun MapHomeScreen(
                             onQueryChange = viewModel::onQueryChange,
                             onStopSelected = viewModel::openStopFromSearch,
                             onPlaceSelected = viewModel::openPlace,
+                            city = city,
+                            onAddress = { destination ->
+                                viewModel.closeSearch()
+                                planner = TripState().apply {
+                                    b = destination
+                                    a = ui.userLocation?.let { Endpoint("Моё местоположение", GeoPoint(it.lat, it.lon)) }
+                                }
+                                controller.handleCommand(MapCommand.FlyTo(destination.point.lat, destination.point.lon, 17.0, 295f))
+                            },
                             onRouteSelected = viewModel::openRouteFromSearch,
                             onOpenSettings = onOpenSettings,
                             onPlan = {

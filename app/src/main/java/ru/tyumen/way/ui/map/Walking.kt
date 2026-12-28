@@ -12,21 +12,26 @@ internal data class Footpath(val points: List<GeoPoint>, val meters: Double) {
     val minutes get() = ceil(meters / 80).toInt()
 }
 
-private const val PRIMARY = "https://router.project-osrm.org/route/v1/foot/"
 private const val PEDESTRIAN = "https://routing.openstreetmap.de/routed-foot/route/v1/foot/"
 
-// Reuse the pedestrian server for this search if the demo server routes cars.
-internal class WalkingRouter(private val request: suspend (HttpUrl) -> JSONObject? = ::cityJson) {
-    private var usePrimary = true
+internal class WalkingRouter(
+    private val request: suspend (HttpUrl) -> JSONObject? = ::cityJson,
+) {
+    private var lastRequest: kotlin.time.TimeMark? = null
+    private var available = true
 
-    suspend fun route(a: GeoPoint, b: GeoPoint): Footpath? {
-        val path = "${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson&steps=true"
-        if (usePrimary) {
-            val result = request((PRIMARY + path).toHttpUrl())
-            result?.let { parseFootpath(it, a, b) }?.let { return it }
-            usePrimary = false
+    suspend fun route(a: GeoPoint, b: GeoPoint, online: Boolean, graph: () -> WalkGraph): Footpath {
+        if (a == b) return Footpath(listOf(a), 0.0)
+        if (!inCity(a) || !inCity(b)) return Footpath(listOf(a, b), RouteGeo.distanceMeters(a, b) * 1.2)
+        if (online && available) {
+            lastRequest?.let { delay(1000 - it.elapsedNow().inWholeMilliseconds) }
+            lastRequest = kotlin.time.TimeSource.Monotonic.markNow()
+            val path = "${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson&steps=true"
+            val result = withTimeoutOrNull(1800) { request((PEDESTRIAN + path).toHttpUrl()) }
+            if (result == null) available = false
+            else parseFootpath(result, a, b)?.let { return it }
         }
-        return request((PEDESTRIAN + path).toHttpUrl())?.let { parseFootpath(it, a, b) }
+        return graph().route(a, b)
     }
 }
 
@@ -74,26 +79,17 @@ internal suspend fun refine(
     a: GeoPoint,
     b: GeoPoint,
     online: Boolean,
+    graph: () -> WalkGraph,
     router: WalkingRouter = WalkingRouter(),
 ): List<Journey> {
     val candidates = options.take(6)
     val walks = mutableMapOf<Pair<GeoPoint, GeoPoint>, Footpath>()
     fun legs(j: Journey) = (listOf(a) + j.rides.map { it.exit.point }).zip(j.rides.map { it.board.point } + b)
-    if (online) withTimeoutOrNull(12_000) {
-        // Pace public OSRM calls, counting time already spent waiting for the server.
-        var lastRequest: kotlin.time.TimeMark? = null
-        for ((from, to) in candidates.flatMap(::legs).distinct()) {
-            if (from == to || !inCity(from) || !inCity(to)) continue
-            lastRequest?.let { delay(1000 - it.elapsedNow().inWholeMilliseconds) }
-            lastRequest = kotlin.time.TimeSource.Monotonic.markNow()
-            val path = router.route(from, to) ?: continue
-            walks[Pair(from, to)] = path
-        }
+    val started = kotlin.time.TimeSource.Monotonic.markNow()
+    for ((from, to) in candidates.flatMap(::legs).distinct()) {
+        val tryNetwork = online && started.elapsedNow().inWholeMilliseconds < 9000
+        walks[from to to] = router.route(from, to, tryNetwork, graph)
     }
-    val updated = candidates.mapNotNull { j ->
-        j.retime(legs(j).map { (from, to) ->
-            walks[Pair(from, to)] ?: Footpath(listOf(from, to), RouteGeo.distanceMeters(from, to) * 1.2)
-        })
-    }
+    val updated = candidates.mapNotNull { j -> j.retime(legs(j).map(walks::getValue)) }
     return Raptor.rank(updated).take(3)
 }

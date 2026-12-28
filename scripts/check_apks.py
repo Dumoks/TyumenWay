@@ -53,6 +53,9 @@ def verify(channel):
         require(len(hashes) == 1, f"Unexpected signers in {apk}")
         signers.update(hashes)
         with zipfile.ZipFile(apk) as archive:
+            for asset in ("tyumen_places.bin", "tyumen_walk_graph.bin"):
+                expected_data = (ROOT / "app/src/main/assets" / asset).read_bytes()
+                require(archive.read("assets/" + asset) == expected_data, f"Incorrect {asset} in {apk}")
             libs = {}
             for name in archive.namelist():
                 if not name.endswith(".so"):

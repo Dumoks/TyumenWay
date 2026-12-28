@@ -95,7 +95,7 @@ import ru.tyumen.way.util.NumberText
 
 /** Поиск растёт вверх, поле ввода остаётся над клавиатурой. */
 @Composable
-fun MapBottomOverlay(
+internal fun MapBottomOverlay(
     state: MapUiState,
     onOpenSearch: () -> Unit,
     onCloseSearch: () -> Unit,
@@ -103,6 +103,8 @@ fun MapBottomOverlay(
     onStopSelected: (Int) -> Unit,
     onRouteSelected: (RouteEntity) -> Unit,
     onPlaceSelected: (TyumenPlace) -> Unit,
+    city: CityData,
+    onAddress: (Endpoint) -> Unit,
     onOpenSettings: () -> Unit,
     onPlan: () -> Unit,
     modifier: Modifier = Modifier,
@@ -134,7 +136,7 @@ fun MapBottomOverlay(
                     Modifier.fillMaxWidth().mapGlass(RoundedCornerShape(30.dp), tintAlpha = 0.62f),
                 ) {
                     Box(Modifier.weight(1f, fill = false)) {
-                        SearchResultsPanel(state, onStopSelected, onRouteSelected, onPlaceSelected)
+                        SearchResultsPanel(state, onStopSelected, onRouteSelected, onPlaceSelected, city, onAddress)
                     }
                     SheetDivider(Modifier.fillMaxWidth())
                     TextField(
@@ -374,7 +376,13 @@ private fun SearchResultsPanel(
     onStopSelected: (Int) -> Unit,
     onRouteSelected: (RouteEntity) -> Unit,
     onPlaceSelected: (TyumenPlace) -> Unit,
+    city: CityData,
+    onAddress: (Endpoint) -> Unit,
 ) {
+    val addresses = if (state.query.length >= 2 && state.query.any(Char::isLetter)) {
+        citySuggestions(city, state.query, state, includeSecret = false)
+            .filter { p -> state.searchStops.none { it.stop.id == p.stopId } }.take(12)
+    } else emptyList()
     val places = remember(state.query) { TyumenPlace.search(state.query) }
     when {
         state.query.isBlank() -> {
@@ -411,7 +419,7 @@ private fun SearchResultsPanel(
             }
         }
 
-        places.isEmpty() && state.searchRoutes.isEmpty() && state.searchStops.isEmpty() -> {
+        addresses.isEmpty() && places.isEmpty() && state.searchRoutes.isEmpty() && state.searchStops.isEmpty() -> {
             Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
                 Text(
                     text = stringResource(R.string.map_search_empty_title),
@@ -473,6 +481,17 @@ private fun SearchResultsPanel(
                                 )
                             }
                             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null)
+                        }
+                    }
+                }
+                if (addresses.isNotEmpty()) {
+                    item { SearchSectionHeader("Адреса и места", addresses.size) }
+                    items(addresses) { p ->
+                        Column(Modifier.fillMaxWidth().clickable {
+                            if (p.stopId != null) onStopSelected(p.stopId) else onAddress(p)
+                        }.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                            Text(p.title, style = MaterialTheme.typography.titleSmall)
+                            if (p.detail.isNotBlank()) Text(p.detail, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }

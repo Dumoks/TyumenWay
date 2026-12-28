@@ -65,7 +65,7 @@ class TravelTest {
         val stops = listOf(Station(1, "A", a, 0), Station(2, "B", b, 1))
         val lines = (1..4).map { Service(it, "$it", 0, stops, listOf(intArrayOf(610, 630 + it))) }
         val options = Raptor.plan(lines, a, b, 600)
-        val offline = refine(options, a, b, false)
+        val offline = refine(options, a, b, false, { error("zero length") })
         assertEquals(listOf(1, 2, 3), offline.map { it.rides.single().line.id })
         val measured = options.map { journey ->
             val meters = if (journey.rides.single().line.id == 1) 640.0 else 0.0
@@ -80,7 +80,7 @@ class TravelTest {
         val stops = listOf(Station(1, "A", a, 0), Station(2, "B", b, 1))
         val line = Service(1, "1", 0, stops, listOf(intArrayOf(602, 612), intArrayOf(610, 620)))
         val options = Raptor.plan(listOf(line), a, b, 600)
-        val result = refine(options, a, b, false).single()
+        val result = refine(options, a, b, false, { error("zero length") }).single()
         assertEquals(602, result.rides.single().depart)
         val longer = result.retime(listOf(Footpath(listOf(a), 241.0), Footpath(listOf(b), 81.0)))!!
         assertEquals(610, longer.rides.single().depart)
