@@ -115,6 +115,7 @@ fun SettingsScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 36.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item(key = "travel") { ru.tyumen.way.ui.TravelSettings() }
             item(key = "appearance_header") {
                 SectionTitle(text = stringResource(R.string.settings_section_appearance))
             }

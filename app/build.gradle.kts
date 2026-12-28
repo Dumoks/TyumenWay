@@ -1,3 +1,5 @@
+import java.util.Properties
+import com.android.build.api.variant.FilterConfiguration
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -7,7 +9,7 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-val appVersionName = "1.3.0"
+val appVersionName = "1.4.0"
 
 android {
     namespace = "ru.tyumen.way"
@@ -22,20 +24,14 @@ android {
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
-        applicationId = "ru.tyumen.way"
+        applicationId = "io.github.dumoks.tyumenway"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
+        versionCode = 10
         versionName = appVersionName
 
         vectorDrawables {
             useSupportLibrary = false
-        }
-
-        // Сборка строго под 64-битную arm64-v8a: из APK вырезаются 32-битные
-        // и x86-копии нативных библиотек (включая libmaplibre.so).
-        ndk {
-            abiFilters += listOf("arm64-v8a")
         }
 
         buildConfigField("String", "API_BASE_URL", "\"https://api.tgt72.ru/api/v5/\"")
@@ -43,6 +39,36 @@ android {
         buildConfigField("String", "DATA_SOURCE_URL", "\"https://tgt72.ru/\"")
         buildConfigField("int", "SYNC_INTERVAL_DAYS", "7")
         buildConfigField("int", "MAX_SYNC_NETWORK_PARALLELISM", "12")
+    }
+
+    splits.abi {
+        isEnable = true
+        reset()
+        include("arm64-v8a", "armeabi-v7a")
+        isUniversalApk = true
+    }
+
+    flavorDimensions += "channel"
+    productFlavors {
+        for (channel in listOf("github", "galaxystore")) {
+            create(channel) {
+                dimension = "channel"
+                buildConfigField("boolean", "ENABLE_GITHUB_UPDATER", (channel == "github").toString())
+            }
+        }
+    }
+
+    val propertiesFile = rootProject.file("keystore.properties")
+    val keys = Properties()
+    if (propertiesFile.isFile) propertiesFile.inputStream().use { keys.load(it) }
+    val keyFile = keys.getProperty("storeFile")?.let { rootProject.file(it) }
+    val releaseKey = signingConfigs.create("release") {
+        if (keyFile?.isFile == true) {
+            storeFile = keyFile
+            storePassword = keys.getProperty("storePassword")
+            keyAlias = keys.getProperty("keyAlias")
+            keyPassword = keys.getProperty("keyPassword")
+        }
     }
 
     buildTypes {
@@ -55,7 +81,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             isDebuggable = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (keyFile?.isFile == true) releaseKey else signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -128,21 +154,24 @@ android {
     }
 }
 
+androidComponents.beforeVariants { variant ->
+    variant.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
+}
+
 androidComponents.onVariants { variant ->
     val type = variant.buildType
     variant.outputs.forEach { output ->
-        output.outputFileName.set("TyumenWay-v$appVersionName-arm64-$type.apk")
+        val abi = output.filters.find { it.filterType == FilterConfiguration.FilterType.ABI }?.identifier
+        val (label, offset) = when (abi) {
+            "arm64-v8a" -> "arm64" to 2
+            "armeabi-v7a" -> "armv7" to 1
+            null -> "universal" to 0
+            else -> error("Unsupported ABI $abi")
+        }
+        output.versionCode.set(output.versionCode.get() * 10 + offset)
+        val channel = if (variant.flavorName == "github") "" else "-galaxystore"
+        output.outputFileName.set("TyumenWay-v$appVersionName$channel-$label-$type.apk")
     }
-}
-
-// AGP очищает каталог outputs/apk при перепаковке. Сохраняем выпуски отдельно.
-val archiveRelease = tasks.register("archiveRelease") {
-    val name = "TyumenWay-v$appVersionName-arm64-release.apk"
-    val apk = layout.buildDirectory.file("outputs/apk/release/$name")
-    val copy = rootProject.layout.projectDirectory.file("releases/$name")
-    inputs.file(apk)
-    outputs.file(copy)
-    doLast { apk.get().asFile.copyTo(copy.asFile, overwrite = true) }
 }
 
 val updateChangelog = tasks.register("updateChangelog") {
@@ -165,9 +194,8 @@ val updateChangelog = tasks.register("updateChangelog") {
     }
 }
 
-tasks.matching { it.name == "assembleRelease" || it.name == "assembleDebug" }.configureEach {
+tasks.matching { it.name.matches(Regex("assemble(Github|Galaxystore)?(Release|Debug)")) }.configureEach {
     dependsOn(updateChangelog)
-    if (name == "assembleRelease") finalizedBy(archiveRelease)
 }
 
 ksp {

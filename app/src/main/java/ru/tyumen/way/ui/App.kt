@@ -16,6 +16,11 @@ import ru.tyumen.way.ui.settings.SettingsScreen
 fun TyumenWayAppRoot(container: AppContainer) {
     val navController = rememberNavController()
 
+    TravelHost { AppNavigation(container, navController) }
+}
+
+@Composable
+private fun AppNavigation(container: AppContainer, navController: androidx.navigation.NavHostController) {
     NavHost(
         navController = navController,
         startDestination = MapHomeRoute,
