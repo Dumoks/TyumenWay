@@ -11,7 +11,11 @@ ROOT = Path(__file__).resolve().parents[1]
 APK_DIR = ROOT / "app/build/outputs/apk"
 PACKAGE = "io.github.dumoks.tyumenway"
 TOOLS = Path(os.environ["ANDROID_HOME"]) / "build-tools/37.0.0"
-ARCH = {"arm64": ("arm64-v8a", 72), "armv7": ("armeabi-v7a", 71), "universal": (None, 70)}
+CONFIG = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
+VERSION = re.search(r'appVersionName = "([0-9.]+)"', CONFIG)[1]
+BASE = int(re.search(r"versionCode = (\d+)", CONFIG)[1]) * 10
+ARCH = {"arm64": ("arm64-v8a", BASE + 2), "armv7": ("armeabi-v7a", BASE + 1), "universal": (None, BASE)}
+RELEASE_CERT = "e3bcc0b570c68f20c87589917a006529c2bea824ec4e43aed2a5297ca802144a"
 ELF = {"arm64-v8a": (2, 183), "armeabi-v7a": (1, 40), "x86": (1, 3), "x86_64": (2, 62)}
 
 
@@ -31,7 +35,7 @@ def check_manifest(apk, github):
 
 def verify(channel):
     out = APK_DIR / channel / "release"
-    prefix = "TyumenWay-v1.4.0" + ("" if channel == "github" else "-galaxystore")
+    prefix = f"TyumenWay-v{VERSION}" + ("" if channel == "github" else "-galaxystore")
     outputs = json.loads((out / "output-metadata.json").read_text())["elements"]
     expected = {f"{prefix}-{label}-release.apk" for label in ARCH}
     require({item["outputFile"] for item in outputs} == expected, "Unexpected APK names")
@@ -42,10 +46,12 @@ def verify(channel):
         check_manifest(apk, channel == "github")
         badging = subprocess.check_output([TOOLS / "aapt", "dump", "badging", apk], encoding="utf-8")
         package = badging.splitlines()[0]
-        require(f"name='{PACKAGE}'" in package and "versionName='1.4.0'" in package
+        require(f"name='{PACKAGE}'" in package and f"versionName='{VERSION}'" in package
                 and f"versionCode='{code}'" in package, package)
         cert = subprocess.check_output([TOOLS / ("apksigner.bat" if os.name == "nt" else "apksigner"), "verify", "--print-certs", apk], encoding="utf-8")
-        signers.add(next(line for line in cert.splitlines() if "certificate SHA-256 digest:" in line))
+        hashes = set(re.findall(r"certificate SHA-256 digest: ([0-9a-f]+)", cert))
+        require(len(hashes) == 1, f"Unexpected signers in {apk}")
+        signers.update(hashes)
         with zipfile.ZipFile(apk) as archive:
             libs = {}
             for name in archive.namelist():
@@ -57,8 +63,7 @@ def verify(channel):
                 require(folder == "lib" and header[:4] == b"\x7fELF", name)
                 require((header[4], int.from_bytes(header[18:20], "little")) == ELF[cpu], name)
                 libs.setdefault(cpu, set()).add(lib)
-            required = {"armeabi-v7a", "arm64-v8a"}
-            require(set(libs) == {abi} if abi else required <= set(libs), str(libs))
+            require(set(libs) == ({abi} if abi else set(ELF)), str(libs))
             require(all("libmaplibre.so" in names for names in libs.values()), str(libs))
             print(apk, code, {cpu: len(names) for cpu, names in libs.items()})
     require(len(signers) == 1, "Different APK signing certificates")
@@ -67,9 +72,12 @@ def verify(channel):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--release", action="store_true", help="Require the published release certificate")
     parser.add_argument("--both", action="store_true", help="Also verify Galaxy Store APKs")
     args = parser.parse_args()
     signer = verify("github")
+    if args.release:
+        require(signer == RELEASE_CERT, "Unexpected release certificate")
     if args.both:
         require(signer == verify("galaxystore"), "Channel signing certificates differ")
     print(signer)

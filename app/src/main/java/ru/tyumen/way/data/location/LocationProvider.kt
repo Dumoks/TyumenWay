@@ -26,10 +26,11 @@ data class DeviceLocation(
     val lon: Double,
     val accuracyMeters: Float?,
     val elapsedNanos: Long,
+    val provider: String? = null,
 )
 
 private fun Location.toFix() = DeviceLocation(
-    latitude, longitude, if (hasAccuracy()) accuracy else null, elapsedRealtimeNanos,
+    latitude, longitude, if (hasAccuracy()) accuracy else null, elapsedRealtimeNanos, provider,
 )
 
 /** Подписка существует ровно столько, сколько экран собирает поток. */
@@ -58,7 +59,7 @@ class LocationProvider(context: Context) {
         val client = LocationServices.getFusedLocationProviderClient(appContext)
         val callback = object : LocationCallback() {
             override fun onLocationResult(result: LocationResult) {
-                result.lastLocation?.let { trySend(it.toFix()) }
+                result.locations.forEach { trySend(it.toFix()) }
             }
         }
         val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1_500L)
@@ -84,7 +85,7 @@ class LocationProvider(context: Context) {
             override fun onProviderDisabled(provider: String) = Unit
         }
         try {
-            for (provider in listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)) {
+            for (provider in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
                 if (provider !in locationManager.allProviders) continue
                 try {
                     locationManager.getLastKnownLocation(provider)?.let { trySend(it.toFix()) }

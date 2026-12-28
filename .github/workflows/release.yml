@@ -1,0 +1,90 @@
+name: Android release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: Release tag matching the selected revision (vX.Y.Z)
+        required: true
+        type: string
+      draft:
+        description: Create a draft release
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag_name || github.ref_name }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TAG: ${{ inputs.tag_name || github.ref_name }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Validate release version
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          grep -Fx "val appVersionName = \"${TAG#v}\"" app/build.gradle.kts
+          grep -F "## $TAG — " "releases/$TAG.md"
+          tail -n +2 "releases/$TAG.md" > "$RUNNER_TEMP/notes.md"
+          test -s "$RUNNER_TEMP/notes.md"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-37.1" "build-tools;37.0.0"
+      - name: Prepare release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        shell: python
+        run: |
+          import base64, os, pathlib
+          os.umask(0o077)
+          key = pathlib.Path("keystore/tyumenway-release.jks")
+          key.parent.mkdir(exist_ok=True)
+          key.write_bytes(base64.b64decode(os.environ["KEYSTORE_BASE64"], validate=True))
+          if not key.stat().st_size:
+              raise SystemExit("Missing keystore")
+          with open("keystore.properties", "w") as props:
+              print(f"storeFile={key}", file=props)
+              for field, name in (("storePassword", "KEYSTORE_PASSWORD"),
+                                  ("keyAlias", "KEY_ALIAS"), ("keyPassword", "KEY_PASSWORD")):
+                  value = os.environ[name].encode("utf-16-be").hex()
+                  if not value:
+                      raise SystemExit(f"Missing {name}")
+                  escaped = "".join("\\u" + value[i:i+4] for i in range(0, len(value), 4))
+                  print(f"{field}={escaped}", file=props)
+      - name: Test and build APKs
+        run: ./gradlew --no-daemon --no-configuration-cache testGithubReleaseUnitTest assembleGithubRelease
+      - name: Remove signing files
+        if: always()
+        run: rm -f keystore.properties keystore/tyumenway-release.jks
+      - name: Verify APKs
+        run: python3 scripts/check_apks.py --release
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT: ${{ inputs.draft || false }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists, leaving its assets intact."
+            exit 0
+          fi
+          existing=$(git ls-remote origin "refs/tags/$TAG" "refs/tags/$TAG^{}" | tail -1 | cut -f1)
+          [[ -z "$existing" || "$existing" == "$(git rev-parse HEAD)" ]]
+          gh release create "$TAG" --target "$(git rev-parse HEAD)" --draft="$DRAFT" \
+            --title "TyumenWay $TAG" --notes-file "$RUNNER_TEMP/notes.md" \
+            app/build/outputs/apk/github/release/TyumenWay-"$TAG"-{arm64,armv7,universal}-release.apk

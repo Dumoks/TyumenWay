@@ -35,7 +35,7 @@ class MapInteractionTest {
 
     @Test
     fun lateCachedLocationCannotOverrideANewerFix() {
-        val position = UserPosition()
+        val position = UserPosition { 200L }
         val cached = DeviceLocation(57.15, 65.52, null, 100L)
         val new = cached.copy(lat = 57.16, elapsedNanos = 200L)
         assertEquals(new.lat, position.accept(new)?.lat)
